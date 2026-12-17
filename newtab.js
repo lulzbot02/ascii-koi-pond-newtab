@@ -6,6 +6,9 @@
   const INTRO_DURATION = 2.6;
   const SPINE_COUNT = 32;
   const MAX_SHORTCUTS = 10;
+  const CELL_W = 6;
+  const CELL_H = 10;
+  const FONT_SIZE = 10;
   const STORAGE_KEYS = {
     shortcuts: 'koipond_shortcuts',
     clock12h: 'koipond_clock_12h',
@@ -19,95 +22,96 @@
     { name: 'reddit', url: 'https://www.reddit.com' },
   ];
 
-  // Muted terminal palette (no harsh neon)
+  // High-contrast terminal palette
   const PALETTE = [
-    '#070a09', // 0: pond background
-    '#040605', // 1: deep drop shadow
-    '#0a0f0e', // 2: soft rim shadow
-    '#161e21', // 3: slate stone dark
-    '#233036', // 4: slate stone mid
-    '#34464e', // 5: slate stone light
-    '#465a63', // 6: slate stone highlight
-    '#1b261d', // 7: moss stone dark
-    '#2b3b2c', // 8: moss stone mid
-    '#3d523c', // 9: moss stone highlight
-    '#0f1817', // 10: water current faint
-    '#172524', // 11: water current soft
-    '#213533', // 12: water current mid
-    '#35504d', // 13: water glint soft
-    '#4b6966', // 14: water glint peak
-    '#914531', // 15: coral koi shade
-    '#bd5e43', // 16: coral koi mid
-    '#d87456', // 17: coral koi highlight
-    '#7d3429', // 18: vermilion shade
-    '#a84738', // 19: vermilion mid
-    '#c95b49', // 20: vermilion highlight
-    '#8f897a', // 21: ivory koi shade
-    '#bfb8a6', // 22: ivory koi mid
-    '#dfd9c8', // 23: ivory koi highlight
-    '#826b36', // 24: yamabuki gold shade
-    '#b0924c', // 25: yamabuki gold mid
-    '#cfb065', // 26: yamabuki gold highlight
-    '#23292b', // 27: sumi charcoal dark
-    '#353e42', // 28: sumi charcoal mid
-    '#9e998b', // 29: translucent ivory fin
-    '#9c844a', // 30: translucent gold fin
-    '#141819', // 31: koi eye
-    '#243836', // 32: ripple faint
-    '#3b5956', // 33: ripple mid
-    '#5c807c', // 34: ripple crest
-    '#8aa8a3', // 35: intro droplet peak
-    '#203022', // 36: lily pad deep
-    '#243626', // 37: lily pad base
-    '#334a34', // 38: lily pad mid
-    '#456144', // 39: lily pad vein
-    '#587555', // 40: lily pad rim highlight
-    '#9e626e', // 41: lotus rose outer
-    '#bf7d8a', // 42: lotus rose mid
-    '#d69ba6', // 43: lotus rose inner
-    '#afa796', // 44: lotus cream outer
-    '#d4ccb8', // 45: lotus cream mid
-    '#ebe4d3', // 46: lotus cream inner
-    '#cfa95c', // 47: lotus stamen gold
+    '#040605', // 0: pond background
+    '#090e12', // 1: soft floor shadow over water
+    '#0f161d', // 2: deep floor shadow over stone
+    '#17202a', // 3: slate stone crevice
+    '#25303d', // 4: slate stone dark
+    '#39495c', // 5: slate stone mid
+    '#52667d', // 6: slate stone light
+    '#6f859e', // 7: slate stone highlight
+    '#1e2e24', // 8: mossy stone dark
+    '#2d4534', // 9: mossy stone mid
+    '#0d171d', // 10: water current faint
+    '#162630', // 11: water current soft
+    '#203642', // 12: water current mid
+    '#385563', // 13: water glint
+    '#8f3321', // 14: coral-vermilion flank
+    '#c94d34', // 15: coral-vermilion mid
+    '#e86246', // 16: coral-vermilion dorsal
+    '#9c9689', // 17: ivory koi flank
+    '#d6cfc2', // 18: ivory koi mid
+    '#f2ede4', // 19: ivory koi dorsal
+    '#997723', // 20: yamabuki gold flank
+    '#d9b045', // 21: yamabuki gold mid
+    '#f5d36c', // 22: yamabuki gold dorsal
+    '#1c1e22', // 23: sumi charcoal dark
+    '#2b2e33', // 24: sumi charcoal mid
+    '#434850', // 25: sumi charcoal dorsal
+    '#6a767d', // 26: feathered pearl fin outer
+    '#9aa6ad', // 27: feathered pearl fin inner
+    '#7d7354', // 28: feathered gold fin outer
+    '#b8a97a', // 29: feathered gold fin inner
+    '#121518', // 30: koi eye
+    '#3a4c54', // 31: ripple fading
+    '#75919c', // 32: ripple mid
+    '#c5d8e0', // 33: ripple crest
+    '#e8f3f7', // 34: intro droplet glow peak
+    '#1b2b16', // 35: lily pad deep shadow
+    '#2f4725', // 36: lily pad dark / veins
+    '#4e6e38', // 37: lily pad mossy mid
+    '#789950', // 38: lily pad sage
+    '#a6c46c', // 39: lily pad sunlit
+    '#cbe08d', // 40: lily pad chartreuse highlight
+    '#9e526b', // 41: lotus rose outer
+    '#d6839d', // 42: lotus rose mid
+    '#f5bfd0', // 43: lotus rose inner
+    '#ffe3ec', // 44: lotus rose highlight
+    '#a8a28e', // 45: lotus cream outer
+    '#dcd7c5', // 46: lotus cream mid
+    '#f7f4e8', // 47: lotus cream inner
+    '#f5d76e', // 48: lotus golden stamen
   ];
 
   const C = {
     BG: 0,
-    SHADOW_DEEP: 1,
-    SHADOW_SOFT: 2,
-    SLATE_0: 3,
-    SLATE_1: 4,
-    SLATE_2: 5,
-    SLATE_3: 6,
-    MOSS_0: 7,
-    MOSS_1: 8,
-    MOSS_2: 9,
+    SHADOW_WATER: 1,
+    SHADOW_STONE: 2,
+    STONE_CREVICE: 3,
+    STONE_0: 4,
+    STONE_1: 5,
+    STONE_2: 6,
+    STONE_3: 7,
+    MOSS_0: 8,
+    MOSS_1: 9,
     WATER_0: 10,
     WATER_1: 11,
     WATER_2: 12,
-    GLINT_0: 13,
-    GLINT_1: 14,
-    CORAL_0: 15,
-    CORAL_1: 16,
-    CORAL_2: 17,
-    VERM_0: 18,
-    VERM_1: 19,
-    VERM_2: 20,
-    IVORY_0: 21,
-    IVORY_1: 22,
-    IVORY_2: 23,
-    GOLD_0: 24,
-    GOLD_1: 25,
-    GOLD_2: 26,
-    SUMI_0: 27,
-    SUMI_1: 28,
-    FIN_IVORY: 29,
-    FIN_GOLD: 30,
-    EYE: 31,
-    RIPPLE_0: 32,
-    RIPPLE_1: 33,
-    RIPPLE_2: 34,
-    DROPLET_PEAK: 35,
+    GLINT: 13,
+    CORAL_0: 14,
+    CORAL_1: 15,
+    CORAL_2: 16,
+    IVORY_0: 17,
+    IVORY_1: 18,
+    IVORY_2: 19,
+    GOLD_0: 20,
+    GOLD_1: 21,
+    GOLD_2: 22,
+    SUMI_0: 23,
+    SUMI_1: 24,
+    SUMI_2: 25,
+    FIN_PEARL_0: 26,
+    FIN_PEARL_1: 27,
+    FIN_GOLD_0: 28,
+    FIN_GOLD_1: 29,
+    EYE: 30,
+    RIPPLE_0: 31,
+    RIPPLE_1: 32,
+    RIPPLE_2: 33,
+    DROPLET_PEAK: 34,
+    PAD_SHADOW: 35,
     PAD_0: 36,
     PAD_1: 37,
     PAD_2: 38,
@@ -116,14 +120,15 @@
     ROSE_0: 41,
     ROSE_1: 42,
     ROSE_2: 43,
-    CREAM_0: 44,
-    CREAM_1: 45,
-    CREAM_2: 46,
-    STAMEN: 47,
+    ROSE_3: 44,
+    CREAM_0: 45,
+    CREAM_1: 46,
+    CREAM_2: 47,
+    STAMEN: 48,
   };
 
-  // Single-character glyph table; index 0 is empty water
-  const GLYPHS = ' .,:-~;=+oO*@c/\\|()v^';
+  // Delicate, high-density terminal glyph ramp (no clunky brackets/sticks)
+  const GLYPHS = ' .,:;~=+*%#@';
   const G = Object.create(null);
   for (let i = 0; i < GLYPHS.length; i += 1) {
     G[GLYPHS[i]] = i;
@@ -138,10 +143,12 @@
 
   const FONT_FAMILY =
     '"JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", "Liberation Mono", "Courier New", monospace';
-  const FONT_SIZE = 14;
 
   const canvas = document.getElementById('pond-canvas');
   const ctx = canvas.getContext('2d', { alpha: false });
+  const atlasCanvas = document.createElement('canvas');
+  const atlasCtx = typeof atlasCanvas.getContext === 'function' ? atlasCanvas.getContext('2d') : null;
+
   const hudCenterEl = document.getElementById('hud-center');
   const statusBarEl = document.getElementById('status-bar');
   const clockEl = document.getElementById('clock');
@@ -161,11 +168,14 @@
     viewW: 1280,
     viewH: 720,
     dpr: 1,
-    cellW: 8,
-    cellH: 15,
-    cols: 160,
-    rows: 48,
+    cellW: CELL_W,
+    cellH: CELL_H,
+    sprW: CELL_W,
+    sprH: CELL_H,
+    cols: 214,
+    rows: 72,
     font: `${FONT_SIZE}px ${FONT_FAMILY}`,
+    atlasReady: false,
     glyphIdx: new Uint8Array(0),
     colorIdx: new Uint8Array(0),
     stoneGlyph: new Uint8Array(0),
@@ -177,7 +187,7 @@
   const state = {
     time: 0,
     introTime: 0,
-    rainTimer: 1.4,
+    rainTimer: 1.3,
     fpsAvg: TARGET_FPS,
     lastRafTs: 0,
     lastDrawTs: 0,
@@ -209,46 +219,79 @@
     return a;
   }
 
-  function setCell(col, row, gIdx, cIdx) {
-    if (col < 0 || col >= grid.cols || row < 0 || row >= grid.rows) return;
-    const idx = row * grid.cols + col;
-    grid.glyphIdx[idx] = gIdx;
-    grid.colorIdx[idx] = cIdx;
+  // --- Offscreen Glyph Atlas ---
+
+  function buildGlyphAtlas() {
+    if (!atlasCtx || typeof ctx.drawImage !== 'function') {
+      grid.atlasReady = false;
+      return;
+    }
+
+    const sprW = Math.max(4, Math.round(CELL_W * grid.dpr));
+    const sprH = Math.max(7, Math.round(CELL_H * grid.dpr));
+    grid.sprW = sprW;
+    grid.sprH = sprH;
+
+    atlasCanvas.width = GLYPHS.length * sprW;
+    atlasCanvas.height = PALETTE.length * sprH;
+    if (typeof atlasCtx.clearRect === 'function') {
+      atlasCtx.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
+    }
+
+    const fontPx = Math.round(FONT_SIZE * grid.dpr);
+    atlasCtx.font = `${fontPx}px ${FONT_FAMILY}`;
+    atlasCtx.textAlign = 'center';
+    atlasCtx.textBaseline = 'middle';
+
+    const cxOff = sprW * 0.5;
+    const cyOff = sprH * 0.52;
+
+    for (let c = 1; c < PALETTE.length; c += 1) {
+      atlasCtx.fillStyle = PALETTE[c];
+      const y = c * sprH + cyOff;
+      for (let g = 1; g < GLYPHS.length; g += 1) {
+        atlasCtx.fillText(GLYPHS[g], g * sprW + cxOff, y);
+      }
+    }
+
+    grid.atlasReady = true;
   }
 
-  function directionalChar(dx, dy) {
-    const absX = Math.abs(dx);
-    const absY = Math.abs(dy);
-    if (absY > absX * 2.1) return '|';
-    if (absX > absY * 2.1) return '-';
-    return dx * dy >= 0 ? '\\' : '/';
-  }
-
-  // --- Layer 1: Submerged River Stones (cached per resize) ---
+  // --- Layer 1: Lush Stippled Submerged River Stones (cached per resize) ---
 
   function buildStoneFloor() {
     const { cols, rows, cellW, cellH, viewW, viewH, stoneGlyph, stoneColor } = grid;
     stoneGlyph.fill(0);
     stoneColor.fill(0);
 
-    const areaScale = Math.sqrt((viewW * viewH) / (1280 * 720));
-    const clusterCount = clamp(Math.round(8 * areaScale), 6, 12);
+    const areaScale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.75, 1.35);
+    const clusterCount = clamp(Math.round(18 * areaScale), 14, 24);
     const stones = [];
 
+    // Anchor rich stone beds along lower & side margins, plus deeper floor clusters
+    const bedAnchors = [
+      [0.12, 0.84], [0.28, 0.88], [0.46, 0.90], [0.68, 0.88], [0.87, 0.82],
+      [0.08, 0.60], [0.16, 0.42], [0.10, 0.19], [0.30, 0.12], [0.56, 0.11],
+      [0.80, 0.15], [0.91, 0.38], [0.88, 0.64], [0.36, 0.68], [0.64, 0.66],
+      [0.26, 0.34], [0.72, 0.36], [0.50, 0.25], [0.48, 0.74], [0.18, 0.74],
+      [0.78, 0.74], [0.60, 0.48], [0.38, 0.48], [0.92, 0.18],
+    ];
+
     for (let c = 0; c < clusterCount; c += 1) {
-      const seedBase = c * 31 + cols * 7 + rows * 13;
-      const cx = (0.09 + 0.82 * hash2D(seedBase, 1)) * viewW;
-      const cy = (0.1 + 0.8 * hash2D(seedBase, 2)) * viewH;
-      const count = 2 + Math.floor(hash2D(seedBase, 3) * 4);
+      const seedBase = c * 37 + cols * 5 + rows * 11;
+      const anchor = bedAnchors[c % bedAnchors.length];
+      const cx = (anchor[0] + (hash2D(seedBase, 1) - 0.5) * 0.08) * viewW;
+      const cy = (anchor[1] + (hash2D(seedBase, 2) - 0.5) * 0.08) * viewH;
+      const count = 3 + Math.floor(hash2D(seedBase, 3) * 4);
 
       for (let s = 0; s < count; s += 1) {
-        const sid = seedBase + s * 17;
+        const sid = seedBase + s * 19;
         const offsetAng = hash2D(sid, 4) * Math.PI * 2;
-        const offsetDist = (16 + hash2D(sid, 5) * 52) * clamp(areaScale, 0.8, 1.25);
-        const rx = (22 + hash2D(sid, 6) * 38) * clamp(areaScale, 0.8, 1.2);
-        const ry = rx * (0.56 + hash2D(sid, 7) * 0.34);
+        const offsetDist = (12 + hash2D(sid, 5) * 56) * areaScale;
+        const rx = (26 + hash2D(sid, 6) * 40) * areaScale;
+        const ry = rx * (0.58 + hash2D(sid, 7) * 0.32);
         const rot = hash2D(sid, 8) * Math.PI;
-        const moss = hash2D(sid, 9) > 0.52;
+        const mossTint = hash2D(sid, 9) > 0.78;
         stones.push({
           x: cx + Math.cos(offsetAng) * offsetDist,
           y: cy + Math.sin(offsetAng) * offsetDist,
@@ -256,19 +299,20 @@
           ry,
           cos: Math.cos(rot),
           sin: Math.sin(rot),
-          moss,
+          mossTint,
+          wobbleSeed: hash2D(sid, 10) * Math.PI * 2,
         });
       }
     }
 
-    const stoneChars = [G['.'], G[','], G[':'], G[';'], G['-'], G['='], G['+'], G['o']];
+    const stoneChars = [G['.'], G[':'], G['='], G['+'], G['#']];
     const lightX = -0.55;
-    const lightY = -0.55;
-    const lightZ = 0.63;
+    const lightY = -0.58;
+    const lightZ = 0.6;
 
     for (let s = 0; s < stones.length; s += 1) {
       const st = stones[s];
-      const maxR = Math.max(st.rx, st.ry) + cellW;
+      const maxR = Math.max(st.rx, st.ry) * 1.08 + cellW;
       const minCol = Math.max(0, Math.floor((st.x - maxR) / cellW));
       const maxCol = Math.min(cols - 1, Math.ceil((st.x + maxR) / cellW));
       const minRow = Math.max(0, Math.floor((st.y - maxR) / cellH));
@@ -276,44 +320,53 @@
 
       for (let r = minRow; r <= maxRow; r += 1) {
         const wy = r * cellH + cellH * 0.5;
+        const rowOffset = r * cols;
         for (let c = minCol; c <= maxCol; c += 1) {
           const wx = c * cellW + cellW * 0.5;
           const dx = wx - st.x;
           const dy = wy - st.y;
           const lx = dx * st.cos + dy * st.sin;
           const ly = -dx * st.sin + dy * st.cos;
-          const nx = lx / st.rx;
-          const ny = ly / st.ry;
+
+          const ang = Math.atan2(ly, lx);
+          const wobble = 1.0 + 0.05 * Math.sin(ang * 3.0 + st.wobbleSeed);
+          const nx = lx / (st.rx * wobble);
+          const ny = ly / (st.ry * wobble);
           const rr = nx * nx + ny * ny;
           if (rr > 1.0) continue;
 
           const nz = Math.sqrt(Math.max(0, 1.0 - rr));
-          // Rotate normal back into world space for consistent top-left light
           const wnx = nx * st.cos - ny * st.sin;
           const wny = nx * st.sin + ny * st.cos;
           const diffuse = Math.max(0, wnx * lightX + wny * lightY + nz * lightZ);
-          const rimFade = clamp((1.0 - Math.sqrt(rr)) * 2.2, 0.08, 1.0);
-          const lum = clamp(diffuse * 0.85 * rimFade + 0.08, 0, 0.99);
+          const rim = Math.sqrt(rr);
+          const idx = rowOffset + c;
+
+          // Subtle dark crevice border so overlapping pebbles separate cleanly
+          if (rim > 0.87) {
+            stoneGlyph[idx] = G['.'];
+            stoneColor[idx] = C.STONE_CREVICE;
+            continue;
+          }
 
           const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
-          if (lum + (bayer - 0.5) * 0.18 < 0.12) continue;
+          const lum = clamp(diffuse * 0.86 * (1.0 - rim * 0.25) + 0.14, 0.08, 0.99);
+          const dithered = clamp(lum + (bayer - 0.5) * 0.24, 0.05, 0.99);
 
-          const idx = r * cols + c;
-          const dithered = clamp(lum + (bayer - 0.5) * 0.24, 0, 0.99);
           const chIndex = Math.min(stoneChars.length - 1, Math.floor(dithered * stoneChars.length));
           stoneGlyph[idx] = stoneChars[chIndex];
 
-          if (st.moss) {
-            stoneColor[idx] = dithered < 0.36 ? C.MOSS_0 : dithered < 0.68 ? C.MOSS_1 : C.MOSS_2;
+          if (st.mossTint && dithered < 0.58) {
+            stoneColor[idx] = dithered < 0.3 ? C.MOSS_0 : C.MOSS_1;
           } else {
             stoneColor[idx] =
               dithered < 0.28
-                ? C.SLATE_0
+                ? C.STONE_0
                 : dithered < 0.54
-                  ? C.SLATE_1
-                  : dithered < 0.8
-                    ? C.SLATE_2
-                    : C.SLATE_3;
+                  ? C.STONE_1
+                  : dithered < 0.78
+                    ? C.STONE_2
+                    : C.STONE_3;
           }
         }
       }
@@ -337,34 +390,35 @@
         const w2 = Math.sin(-wx * 0.009 + wy * 0.013 + t * 0.48 + 1.7);
         const wave = (w1 + w2) * 0.5;
 
-        if (wave > 0.46) {
-          const cellSeed = hash2D(c + ((t * 1.3) | 0) * 0, r);
-          const drift = Math.sin(c * 0.38 - t * 1.15 + r * 0.7);
-          if (wave > 0.78 && cellSeed > 0.78 && drift > 0.35) {
+        if (wave > 0.38) {
+          const cellSeed = hash2D(c, r);
+          const drift = Math.sin(c * 0.34 - t * 1.1 + r * 0.62);
+          if (wave > 0.76 && cellSeed > 0.76 && drift > 0.32) {
             glyphIdx[idx] = G['~'];
             colorIdx[idx] = C.WATER_2;
-          } else if (wave > 0.64 && cellSeed > 0.68 && drift > 0.1) {
+          } else if (wave > 0.58 && cellSeed > 0.64 && drift > 0.05) {
             glyphIdx[idx] = G[':'];
             colorIdx[idx] = C.WATER_1;
-          } else if (cellSeed > 0.76) {
+          } else if (cellSeed > 0.72) {
             glyphIdx[idx] = G['.'];
             colorIdx[idx] = C.WATER_0;
           }
         }
 
-        // Subtle sparse surface shimmer glints
-        const shimmer = Math.sin(wx * 0.032 - wy * 0.025 + t * 1.85) * Math.cos(wx * 0.017 + wy * 0.029 - t * 1.3);
-        if (shimmer > 0.87 && hash2D(c * 3, r * 5) > 0.72) {
+        const shimmer =
+          Math.sin(wx * 0.032 - wy * 0.025 + t * 1.85) *
+          Math.cos(wx * 0.017 + wy * 0.029 - t * 1.3);
+        if (shimmer > 0.86 && hash2D(c * 3, r * 5) > 0.7) {
           glyphIdx[idx] = shimmer > 0.94 ? G[':'] : G['.'];
-          colorIdx[idx] = shimmer > 0.94 ? C.GLINT_1 : C.GLINT_0;
+          colorIdx[idx] = C.GLINT;
         }
       }
     }
   }
 
-  // --- Layer 3: Articulated Koi Flock (4-7 fish) ---
+  // --- Layer 3: Graceful Tapered Koi with Feathered Fins (4-7 fish) ---
 
-  const VARIETIES = ['kohaku', 'sanke', 'vermilion', 'yamabuki', 'showa'];
+  const VARIETIES = ['kohaku', 'sanke', 'yamabuki', 'kohaku', 'sanke', 'showa', 'yamabuki'];
 
   function createKoi(index, total) {
     const { viewW, viewH } = grid;
@@ -376,15 +430,15 @@
     const y = clamp(viewH * 0.5 + Math.sin(angle) * radiusY, 90, Math.max(100, viewH - 90));
     const heading = wrapAngle(angle + Math.PI * 0.58 + (hash2D(index, 11) - 0.5) * 0.5);
 
-    const scale = 0.88 + hash2D(index, 12) * 0.28;
-    const bodyLen = 156 * scale;
+    const scale = 0.9 + hash2D(index, 12) * 0.26;
+    const bodyLen = 142 * scale;
     const segLen = bodyLen / (SPINE_COUNT - 1);
-    const maxHalfWidth = 20 * scale;
+    const maxHalfWidth = 17.5 * scale;
     const baseSpeed = 46 + hash2D(index, 13) * 14;
 
     const history = [];
-    const stepBack = 3.2;
-    const histCount = Math.ceil((bodyLen * 1.25) / stepBack) + 6;
+    const stepBack = 3.0;
+    const histCount = Math.ceil((bodyLen * 1.3) / stepBack) + 6;
     for (let i = 0; i < histCount; i += 1) {
       history.push({
         x: x - Math.cos(heading) * i * stepBack,
@@ -419,10 +473,13 @@
 
   function initKoiFlock() {
     const areaFactor = Math.sqrt((grid.viewW * grid.viewH) / (1280 * 720));
-    const count = clamp(Math.round(5.5 * areaFactor), 4, 7);
+    const count = clamp(Math.round(5.8 * areaFactor), 4, 7);
     state.koi = [];
     for (let i = 0; i < count; i += 1) {
       state.koi.push(createKoi(i, count));
+    }
+    for (let i = 0; i < state.koi.length; i += 1) {
+      computeKoiSpine(state.koi[i]);
     }
   }
 
@@ -438,13 +495,11 @@
       const speedTarget = k.baseSpeed * (1 + k.startleBoost * 1.35);
       k.speed = lerp(k.speed, speedTarget, Math.min(1, dt * 4));
 
-      // Autonomous smooth wandering
       const wander =
         Math.sin(state.time * 0.42 + k.wanderSeed) * 0.42 +
         Math.sin(state.time * 0.17 + k.wanderSeed * 2.1) * 0.28;
       let turnRate = wander;
 
-      // Soft boundary curving inward
       let steerX = 0;
       let steerY = 0;
       if (k.x < marginX) steerX += (marginX - k.x) / marginX;
@@ -458,7 +513,6 @@
         turnRate += edgeDiff * 1.85;
       }
 
-      // Boids separation + gentle alignment
       let sepX = 0;
       let sepY = 0;
       let alignX = 0;
@@ -502,18 +556,15 @@
       k.x += Math.cos(k.heading) * k.speed * dt;
       k.y += Math.sin(k.heading) * k.speed * dt;
 
-      // Hard safety clamp
       k.x = clamp(k.x, 18, Math.max(24, viewW - 18));
       k.y = clamp(k.y, 18, Math.max(24, viewH - 18));
 
-      // Advance swim cadence proportionally to speed
       k.swimPhase += (2.5 + (k.speed / 45) * 2.4) * dt;
 
-      // Record position history when moved enough
       const headHist = k.history[0];
-      if (Math.hypot(k.x - headHist.x, k.y - headHist.y) >= 2.5) {
+      if (Math.hypot(k.x - headHist.x, k.y - headHist.y) >= 2.4) {
         k.history.unshift({ x: k.x, y: k.y });
-        const maxHist = Math.ceil((k.bodyLen * 1.4) / 2.5) + 12;
+        const maxHist = Math.ceil((k.bodyLen * 1.45) / 2.4) + 12;
         if (k.history.length > maxHist) {
           k.history.length = maxHist;
         }
@@ -562,8 +613,7 @@
       spine[i].y = prevY;
     }
 
-    // Compute local tangent and apply quadratic tail flex: ((i / 31)^2 * sin(...))
-    const tailAmp = 14.5 * k.scale * (1 + k.startleBoost * 0.45);
+    const tailAmp = 14.0 * k.scale * (1 + k.startleBoost * 0.45);
     const flexX = new Float32Array(SPINE_COUNT);
     const flexY = new Float32Array(SPINE_COUNT);
 
@@ -602,185 +652,246 @@
 
   function koiHalfWidthAt(u, maxHalfW) {
     if (u < 0.16) {
-      return maxHalfW * (0.34 + 0.66 * Math.sin((u / 0.16) * (Math.PI * 0.5)));
+      return maxHalfW * (0.28 + 0.72 * Math.pow(Math.sin((u / 0.16) * (Math.PI * 0.5)), 0.72));
     }
-    if (u < 0.45) {
-      return maxHalfW * (1.0 - 0.14 * ((u - 0.16) / 0.29));
+    if (u < 0.34) {
+      return maxHalfW * (1.0 - 0.08 * ((u - 0.16) / 0.18));
     }
-    const tailT = (u - 0.45) / 0.55;
-    return maxHalfW * (0.86 * Math.pow(1 - tailT, 1.05) + 0.08);
+    const tailT = (u - 0.34) / 0.66;
+    return maxHalfW * (0.82 * Math.pow(1 - tailT, 1.32) + 0.1);
+  }
+
+  function projectToSpine(spine, wx, wy) {
+    let bestDistSq = Infinity;
+    let bestU = 0;
+    let bestPx = spine[0].x;
+    let bestPy = spine[0].y;
+    let bestTx = spine[0].tx;
+    let bestTy = spine[0].ty;
+
+    for (let i = 0; i < SPINE_COUNT - 1; i += 1) {
+      const a = spine[i];
+      const b = spine[i + 1];
+      const abx = b.x - a.x;
+      const aby = b.y - a.y;
+      const len2 = abx * abx + aby * aby;
+      const t = len2 > 1e-6 ? clamp(((wx - a.x) * abx + (wy - a.y) * aby) / len2, 0, 1) : 0;
+      const px = a.x + abx * t;
+      const py = a.y + aby * t;
+      const dx = wx - px;
+      const dy = wy - py;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        bestU = (i + t) / (SPINE_COUNT - 1);
+        bestPx = px;
+        bestPy = py;
+        // Forward tangent points from b (tail-side) toward a (head-side)
+        if (len2 > 1e-6) {
+          const invLen = 1 / Math.sqrt(len2);
+          bestTx = -abx * invLen;
+          bestTy = -aby * invLen;
+        } else {
+          bestTx = a.tx;
+          bestTy = a.ty;
+        }
+      }
+    }
+
+    return {
+      dist: Math.sqrt(bestDistSq),
+      u: bestU,
+      px: bestPx,
+      py: bestPy,
+      tx: bestTx,
+      ty: bestTy,
+    };
   }
 
   function pickKoiColor(k, u, vNorm, shade) {
-    // vNorm in [-1, 1] across body width; shade in [0, 1]
-    const n1 = Math.sin(u * 13.5 + vNorm * 3.1 + k.id * 2.3);
-    const n2 = Math.cos(u * 21.0 - vNorm * 4.2 + k.id * 1.7);
-    const spot = Math.sin(u * 26.0 + vNorm * 5.0 + k.id * 4.1);
+    const n1 = Math.sin(u * 12.5 + vNorm * 2.8 + k.id * 2.3);
+    const n2 = Math.cos(u * 20.0 - vNorm * 3.8 + k.id * 1.7);
+    const spot = Math.sin(u * 25.0 + vNorm * 4.8 + k.id * 4.1);
 
-    const tone = (c0, c1, c2) => (shade < 0.34 ? c0 : shade < 0.72 ? c1 : c2);
+    const tone = (c0, c1, c2) => (shade < 0.36 ? c0 : shade < 0.7 ? c1 : c2);
 
     if (k.variety === 'kohaku') {
-      const hasCoral = u < 0.21 || (n1 + n2 * 0.45 > 0.12 && u < 0.85);
+      const hasCoral = u < 0.22 || (n1 + n2 * 0.4 > 0.1 && u < 0.84);
       return hasCoral
         ? tone(C.CORAL_0, C.CORAL_1, C.CORAL_2)
         : tone(C.IVORY_0, C.IVORY_1, C.IVORY_2);
     }
 
     if (k.variety === 'sanke') {
-      if (u > 0.24 && spot > 0.68 && n2 < 0.1) {
-        return shade < 0.45 ? C.SUMI_0 : C.SUMI_1;
+      if (u > 0.22 && spot > 0.66 && n2 < 0.12) {
+        return tone(C.SUMI_0, C.SUMI_1, C.SUMI_2);
       }
-      const hasCoral = u < 0.19 || (n1 > 0.18 && u < 0.82);
+      const hasCoral = u < 0.2 || (n1 > 0.16 && u < 0.82);
       return hasCoral
         ? tone(C.CORAL_0, C.CORAL_1, C.CORAL_2)
         : tone(C.IVORY_0, C.IVORY_1, C.IVORY_2);
-    }
-
-    if (k.variety === 'vermilion') {
-      return tone(C.VERM_0, C.VERM_1, C.VERM_2);
     }
 
     if (k.variety === 'yamabuki') {
       return tone(C.GOLD_0, C.GOLD_1, C.GOLD_2);
     }
 
-    // showa: dark charcoal base with white and coral marbling
-    if (n1 + n2 * 0.5 > 0.32) {
+    // showa: deep charcoal base with ivory and coral marbling
+    if (n1 + n2 * 0.48 > 0.3) {
       return tone(C.CORAL_0, C.CORAL_1, C.CORAL_2);
     }
-    if (n2 - n1 * 0.4 > 0.26) {
+    if (n2 - n1 * 0.38 > 0.24) {
       return tone(C.IVORY_0, C.IVORY_1, C.IVORY_2);
     }
-    return shade < 0.5 ? C.SUMI_0 : C.SUMI_1;
+    return tone(C.SUMI_0, C.SUMI_1, C.SUMI_2);
   }
 
   function drawKoiShadows() {
     const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
-    const offX = 10;
-    const offY = 14;
+    const offX = 8;
+    const offY = 11;
 
     for (let f = 0; f < state.koi.length; f += 1) {
       const k = state.koi[f];
       const spine = k.spine;
 
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
       for (let i = 0; i < SPINE_COUNT; i += 1) {
-        const pt = spine[i];
-        const u = i / (SPINE_COUNT - 1);
-        const hw = koiHalfWidthAt(u, k.maxHalfWidth) * 0.92;
-        const sx = pt.x + offX;
-        const sy = pt.y + offY;
+        const sx = spine[i].x + offX;
+        const sy = spine[i].y + offY;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+      }
 
-        const minC = Math.max(0, Math.floor((sx - hw) / cellW));
-        const maxC = Math.min(cols - 1, Math.ceil((sx + hw) / cellW));
-        const minR = Math.max(0, Math.floor((sy - hw) / cellH));
-        const maxR = Math.min(rows - 1, Math.ceil((sy + hw) / cellH));
+      const pad = k.maxHalfWidth + cellW;
+      const minC = Math.max(0, Math.floor((minX - pad) / cellW));
+      const maxC = Math.min(cols - 1, Math.ceil((maxX + pad) / cellW));
+      const minR = Math.max(0, Math.floor((minY - pad) / cellH));
+      const maxR = Math.min(rows - 1, Math.ceil((maxY + pad) / cellH));
 
-        for (let r = minR; r <= maxR; r += 1) {
-          const wy = r * cellH + cellH * 0.5;
-          for (let c = minC; c <= maxC; c += 1) {
-            const wx = c * cellW + cellW * 0.5;
-            const d = Math.hypot(wx - sx, wy - sy);
-            if (d <= hw) {
-              const idx = r * cols + c;
-              if (colorIdx[idx] === 0) {
-                glyphIdx[idx] = G['.'];
-                colorIdx[idx] = C.SHADOW_SOFT;
-              } else if (colorIdx[idx] >= C.SLATE_0 && colorIdx[idx] <= C.MOSS_2) {
-                colorIdx[idx] = C.SHADOW_DEEP;
-              }
-            }
+      for (let r = minR; r <= maxR; r += 1) {
+        const wy = r * cellH + cellH * 0.5;
+        const rowOffset = r * cols;
+        for (let c = minC; c <= maxC; c += 1) {
+          const wx = c * cellW + cellW * 0.5;
+          const proj = projectToSpine(spine, wx - offX, wy - offY);
+          const hw = koiHalfWidthAt(proj.u, k.maxHalfWidth) * 0.94;
+          if (proj.dist > hw) continue;
+
+          const idx = rowOffset + c;
+          if (colorIdx[idx] === 0) {
+            glyphIdx[idx] = G['.'];
+            colorIdx[idx] = C.SHADOW_WATER;
+          } else if (colorIdx[idx] >= C.STONE_CREVICE && colorIdx[idx] <= C.MOSS_1) {
+            colorIdx[idx] = C.SHADOW_STONE;
           }
         }
       }
     }
   }
 
-  function drawFinRay(x0, y0, x1, y1, finColor, tipGlyph) {
-    const { cellW, cellH } = grid;
-    const dist = Math.hypot(x1 - x0, y1 - y0);
-    const steps = Math.max(2, Math.ceil(dist / (Math.min(cellW, cellH) * 0.65)));
-    const charSym = directionalChar(x1 - x0, y1 - y0);
+  function paintFeatheredFan(ax, ay, centerAngle, halfSpread, minR, maxR, finInner, finOuter, waveBias) {
+    const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
+    const minC = Math.max(0, Math.floor((ax - maxR - cellW) / cellW));
+    const maxC = Math.min(cols - 1, Math.ceil((ax + maxR + cellW) / cellW));
+    const minRow = Math.max(0, Math.floor((ay - maxR - cellH) / cellH));
+    const maxRow = Math.min(rows - 1, Math.ceil((ay + maxR + cellH) / cellH));
+    const finChars = [G['.'], G[','], G[':'], G['+']];
 
-    for (let s = 1; s <= steps; s += 1) {
-      const t = s / steps;
-      const wx = lerp(x0, x1, t);
-      const wy = lerp(y0, y1, t);
-      const col = Math.floor(wx / cellW);
-      const row = Math.floor(wy / cellH);
-      const gChar = s === steps ? tipGlyph : s > steps * 0.6 ? ':' : charSym;
-      setCell(col, row, G[gChar], finColor);
+    for (let r = minRow; r <= maxRow; r += 1) {
+      const wy = r * cellH + cellH * 0.5;
+      const dy = wy - ay;
+      const rowOffset = r * cols;
+      for (let c = minC; c <= maxC; c += 1) {
+        const wx = c * cellW + cellW * 0.5;
+        const dx = wx - ax;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minR || dist > maxR) continue;
+
+        const rNorm = (dist - minR) / Math.max(1, maxR - minR);
+        const targetAngle = centerAngle + waveBias * rNorm * rNorm;
+        const relAng = Math.abs(wrapAngle(Math.atan2(dy, dx) - targetAngle));
+        const maxLocalSpread = halfSpread * (0.45 + 0.55 * rNorm);
+        if (relAng > maxLocalSpread) continue;
+
+        const aNorm = relAng / Math.max(0.05, maxLocalSpread);
+        const edgeLimit = 1.0 - 0.24 * aNorm * aNorm;
+        if (rNorm > edgeLimit) continue;
+
+        const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
+        const rayRib = 0.88 + 0.12 * Math.cos(relAng * 16.0);
+        const density = clamp((1.0 - rNorm * 0.72) * (1.0 - 0.5 * aNorm * aNorm) * rayRib, 0, 1);
+
+        if (density + (bayer - 0.5) * 0.34 < 0.26) continue;
+
+        const idx = rowOffset + c;
+        const gIdx = Math.min(finChars.length - 1, Math.floor(clamp(density + (bayer - 0.5) * 0.25, 0, 0.99) * finChars.length));
+        glyphIdx[idx] = finChars[gIdx];
+        colorIdx[idx] = density > 0.54 ? finInner : finOuter;
+      }
     }
   }
 
   function drawKoiFins(k) {
-    const finColor = k.variety === 'yamabuki' ? C.FIN_GOLD : C.FIN_IVORY;
+    const finInner = k.variety === 'yamabuki' ? C.FIN_GOLD_1 : C.FIN_PEARL_1;
+    const finOuter = k.variety === 'yamabuki' ? C.FIN_GOLD_0 : C.FIN_PEARL_0;
 
-    // Paired oscillating pectoral fins at segment 6
+    // Paired wide feathered pectoral fans at shoulder (segment 6)
     const pAnchor = k.spine[6];
     const pHeading = Math.atan2(pAnchor.ty, pAnchor.tx);
-    const pSweep = Math.sin(k.swimPhase - 0.8) * 0.24;
+    const pSweep = Math.sin(k.swimPhase - 0.75) * 0.22;
+    const pRootOff = koiHalfWidthAt(6 / (SPINE_COUNT - 1), k.maxHalfWidth) * 0.45;
     const pLen = 28 * k.scale;
 
     for (let side = -1; side <= 1; side += 2) {
-      const baseAngle = pHeading + side * (Math.PI * 0.63 + pSweep * side);
-      for (let ray = -1; ray <= 1; ray += 1) {
-        const rayAngle = baseAngle + ray * 0.16;
-        const rayLen = pLen * (ray === 0 ? 1.0 : 0.82);
-        const rx = pAnchor.x + Math.cos(rayAngle) * rayLen;
-        const ry = pAnchor.y + Math.sin(rayAngle) * rayLen;
-        drawFinRay(
-          pAnchor.x + Math.cos(rayAngle) * (k.maxHalfWidth * 0.45),
-          pAnchor.y + Math.sin(rayAngle) * (k.maxHalfWidth * 0.45),
-          rx,
-          ry,
-          finColor,
-          '.'
-        );
-      }
+      const fanAngle = pHeading + side * (Math.PI * 0.62 + pSweep * side);
+      const rootX = pAnchor.x + Math.cos(pHeading + side * Math.PI * 0.5) * pRootOff;
+      const rootY = pAnchor.y + Math.sin(pHeading + side * Math.PI * 0.5) * pRootOff;
+      paintFeatheredFan(rootX, rootY, fanAngle, 0.46, 2, pLen, finInner, finOuter, -side * 0.16);
     }
 
-    // Small pelvic fins at segment 15
+    // Subtle feathered pelvic fins at segment 15
     const vAnchor = k.spine[15];
     const vHeading = Math.atan2(vAnchor.ty, vAnchor.tx);
     const vLen = 15 * k.scale;
     for (let side = -1; side <= 1; side += 2) {
-      const vAng = vHeading + side * (Math.PI * 0.72 + pSweep * 0.45 * side);
-      drawFinRay(
-        vAnchor.x,
-        vAnchor.y,
-        vAnchor.x + Math.cos(vAng) * vLen,
-        vAnchor.y + Math.sin(vAng) * vLen,
-        finColor,
-        '.'
-      );
+      const vAng = vHeading + side * (Math.PI * 0.72 + pSweep * 0.4 * side);
+      paintFeatheredFan(vAnchor.x, vAnchor.y, vAng, 0.34, 2, vLen, finInner, finOuter, -side * 0.1);
     }
 
-    // Forked caudal tail fin behind segment 31 opening/closing with swim beat
+    // Flowing forked caudal tail fin behind segment 31
     const tailPt = k.spine[SPINE_COUNT - 1];
     const tailBackAngle = Math.atan2(-tailPt.ty, -tailPt.tx);
     const beat = Math.abs(Math.cos(k.swimPhase - (SPINE_COUNT - 1) * 0.24));
-    const forkSpread = 0.22 + 0.24 * beat;
-    const lobeLen = 30 * k.scale;
+    const tailWave = Math.sin(k.swimPhase - (SPINE_COUNT - 1) * 0.24) * 0.18;
+    const lobeSpread = 0.28 + 0.22 * beat;
+    const lobeLen = 35 * k.scale;
 
     for (let side = -1; side <= 1; side += 2) {
-      for (let sub = 0; sub < 3; sub += 1) {
-        const subAng = tailBackAngle + side * (forkSpread * (0.45 + sub * 0.3));
-        const subLen = lobeLen * (sub === 1 ? 1.0 : 0.86);
-        drawFinRay(
-          tailPt.x,
-          tailPt.y,
-          tailPt.x + Math.cos(subAng) * subLen,
-          tailPt.y + Math.sin(subAng) * subLen,
-          finColor,
-          sub === 2 ? '~' : ':'
-        );
-      }
+      const lobeAngle = tailBackAngle + side * lobeSpread;
+      paintFeatheredFan(
+        tailPt.x,
+        tailPt.y,
+        lobeAngle,
+        0.24,
+        2,
+        lobeLen,
+        finInner,
+        finOuter,
+        tailWave + side * 0.1
+      );
     }
   }
 
   function drawKoiBodies() {
     const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
-    const bodyChars = [G['.'], G[':'], G['+'], G['c'], G['o'], G['O'], G['@']];
+    // Smooth dorsal shading characters (no repetitive o/O/@ rings)
+    const bodyChars = [G['.'], G[':'], G['+'], G['='], G['%'], G['#']];
 
     for (let f = 0; f < state.koi.length; f += 1) {
       const k = state.koi[f];
@@ -812,58 +923,52 @@
 
         for (let c = minC; c <= maxC; c += 1) {
           const wx = c * cellW + cellW * 0.5;
+          const proj = projectToSpine(spine, wx, wy);
+          const hw = koiHalfWidthAt(proj.u, k.maxHalfWidth);
+          if (proj.dist > hw) continue;
 
-          let bestDistSq = Infinity;
-          let bestIdx = 0;
-          for (let i = 0; i < SPINE_COUNT; i += 1) {
-            const dx = wx - spine[i].x;
-            const dy = wy - spine[i].y;
-            const dSq = dx * dx + dy * dy;
-            if (dSq < bestDistSq) {
-              bestDistSq = dSq;
-              bestIdx = i;
-            }
-          }
-
-          const u = bestIdx / (SPINE_COUNT - 1);
-          const hw = koiHalfWidthAt(u, k.maxHalfWidth);
-          const dist = Math.sqrt(bestDistSq);
-          if (dist > hw) continue;
-
-          const sp = spine[bestIdx];
-          const nx = -sp.ty;
-          const ny = sp.tx;
-          const lateral = (wx - sp.x) * nx + (wy - sp.y) * ny;
+          const nx = -proj.ty;
+          const ny = proj.tx;
+          const lateral = (wx - proj.px) * nx + (wy - proj.py) * ny;
           const vNorm = clamp(lateral / Math.max(1, hw), -1, 1);
 
-          // Cylindrical top-left highlight
-          const nz = Math.sqrt(Math.max(0, 1 - vNorm * vNorm));
-          const lightDot = -0.55 * (nx * vNorm) - 0.55 * (ny * vNorm) + 0.63 * nz;
-          const shade = clamp(0.32 + lightDot * 0.68, 0.08, 0.99);
+          const dome = Math.sqrt(Math.max(0, 1 - vNorm * vNorm));
+          const lightDot = -0.52 * (nx * vNorm) - 0.55 * (ny * vNorm) + 0.65 * dome;
+          const centerBoost = 0.22 * (1 - Math.abs(vNorm));
+          const shade = clamp(0.24 + lightDot * 0.58 + centerBoost, 0.06, 0.99);
+
+          const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
+          const dithered = clamp(shade + (bayer - 0.5) * 0.16, 0.05, 0.99);
 
           const idx = rowOffset + c;
-          const gSlot = Math.min(bodyChars.length - 1, Math.floor(shade * bodyChars.length));
+          const gSlot = Math.min(bodyChars.length - 1, Math.floor(dithered * bodyChars.length));
           glyphIdx[idx] = bodyChars[gSlot];
-          colorIdx[idx] = pickKoiColor(k, u, vNorm, shade);
+          colorIdx[idx] = pickKoiColor(k, proj.u, vNorm, shade);
         }
       }
 
-      // Paired eyes near head segment 2
+      // Subtle paired eyes near head segment 2
       const eyePt = spine[2];
       const enx = -eyePt.ty;
       const eny = eyePt.tx;
-      const eyeOffset = koiHalfWidthAt(2 / (SPINE_COUNT - 1), k.maxHalfWidth) * 0.62;
+      const eyeOffset = koiHalfWidthAt(2 / (SPINE_COUNT - 1), k.maxHalfWidth) * 0.58;
       for (let side = -1; side <= 1; side += 2) {
         const ex = eyePt.x + enx * eyeOffset * side;
         const ey = eyePt.y + eny * eyeOffset * side;
-        setCell(Math.floor(ex / cellW), Math.floor(ey / cellH), G['o'], C.EYE);
+        const ec = Math.floor(ex / cellW);
+        const er = Math.floor(ey / cellH);
+        if (ec >= 0 && ec < cols && er >= 0 && er < rows) {
+          const eIdx = er * cols + ec;
+          glyphIdx[eIdx] = G[':'];
+          colorIdx[eIdx] = C.EYE;
+        }
       }
     }
   }
 
-  // --- Layer 4: Concentric Ripples (Raindrops + Clicks) ---
+  // --- Layer 4: Delicate Concentric Ripples (Raindrops + Clicks) ---
 
-  function spawnRipple(x, y, maxR, duration) {
+  function spawnRipple(x, y, maxR, duration, interactive) {
     state.ripples.push({
       x,
       y,
@@ -871,6 +976,7 @@
       maxR: maxR || 95 + Math.random() * 55,
       duration: duration || 2.1 + Math.random() * 0.8,
       seed: Math.random() * 10,
+      interactive: !!interactive,
     });
     if (state.ripples.length > 16) {
       state.ripples.shift();
@@ -883,7 +989,7 @@
       state.rainTimer = 1.6 + Math.random() * 2.2;
       const rx = grid.viewW * (0.08 + Math.random() * 0.84);
       const ry = grid.viewH * (0.08 + Math.random() * 0.84);
-      spawnRipple(rx, ry, 72 + Math.random() * 50, 2.2 + Math.random() * 0.7);
+      spawnRipple(rx, ry, 76 + Math.random() * 54, 2.2 + Math.random() * 0.7, false);
     }
 
     for (let i = state.ripples.length - 1; i >= 0; i -= 1) {
@@ -895,34 +1001,26 @@
     }
   }
 
-  function rippleArcGlyph(dx, dy, fade) {
-    if (fade < 0.28) return G['.'];
-    if (fade < 0.5) return G[':'];
-    const ang = Math.atan2(dy, dx);
-    const absCos = Math.abs(Math.cos(ang));
-    const absSin = Math.abs(Math.sin(ang));
-    if (absCos > 0.86) return dx >= 0 ? G[')'] : G['('];
-    if (absSin > 0.86) return G['~'];
-    return dx * dy >= 0 ? G['/'] : G['\\'];
-  }
-
   function drawRipples() {
     const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
-    const bandWidth = Math.max(cellW, cellH) * 0.78;
+    const bandWidth = 5.2;
 
     for (let i = 0; i < state.ripples.length; i += 1) {
       const rp = state.ripples[i];
       const age = clamp(rp.age, 0, 1);
-      // Exact decelerating expansion formula
       const outerR = rp.maxR * (1 - Math.pow(1 - age, 1.6));
-      const innerR = outerR * 0.66;
       const fade = 1 - age;
       if (fade <= 0.04) continue;
 
-      const rings = outerR > 26 ? [outerR, innerR] : [outerR];
+      const rings = rp.interactive && outerR > 42
+        ? [outerR, outerR * 0.66, outerR * 0.42]
+        : outerR > 24
+          ? [outerR, outerR * 0.66]
+          : [outerR];
+
       for (let rIdx = 0; rIdx < rings.length; rIdx += 1) {
         const ringR = rings[rIdx];
-        const ringFade = rIdx === 0 ? fade : fade * 0.65;
+        const ringFade = rIdx === 0 ? fade : rIdx === 1 ? fade * 0.68 : fade * 0.45;
         const reach = ringR + bandWidth * 2;
         const minC = Math.max(0, Math.floor((rp.x - reach) / cellW));
         const maxC = Math.min(cols - 1, Math.ceil((rp.x + reach) / cellW));
@@ -937,17 +1035,20 @@
             const wx = c * cellW + cellW * 0.5;
             const dx = wx - rp.x;
             const d = Math.hypot(dx, dy);
-            if (Math.abs(d - ringR) > bandWidth) continue;
+            const delta = Math.abs(d - ringR);
+            if (delta > bandWidth) continue;
 
-            // Organic broken crest modulation
             const ang = Math.atan2(dy, dx);
             const crest =
               Math.sin(ang * 5 + rp.seed + age * 2.2) +
-              0.6 * Math.cos(ang * 9 - rp.seed * 1.7);
-            if (crest < -0.55 + age * 0.7) continue;
+              0.55 * Math.cos(ang * 9 - rp.seed * 1.7);
+            if (crest < -0.52 + age * 0.68) continue;
+
+            const intensity = ringFade * (1 - delta / bandWidth);
+            if (intensity < 0.08) continue;
 
             const idx = rowOffset + c;
-            glyphIdx[idx] = rippleArcGlyph(dx, dy, ringFade);
+            glyphIdx[idx] = intensity > 0.62 ? G['+'] : intensity > 0.28 ? G[':'] : G['.'];
             colorIdx[idx] =
               ringFade > 0.62 ? C.RIPPLE_2 : ringFade > 0.34 ? C.RIPPLE_1 : C.RIPPLE_0;
           }
@@ -973,23 +1074,28 @@
     }
   }
 
-  // --- Layer 5: Floating Lily Pads & Lotus Blossoms (Top Layer) ---
+  // --- Layer 5: Dense Lily Pads & Multi-Petal Lotus Blossoms (Top Layer) ---
 
   function initLilyPads() {
     const { viewW, viewH } = grid;
-    const scale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.78, 1.25);
+    const scale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.76, 1.26);
 
+    // Drifting clusters framing edges & open pockets (4/11 = 36% have lotus blooms)
     const anchors = [
-      { nx: 0.13, ny: 0.2, r: 44, notch: 0.65, lotus: 'rose' },
-      { nx: 0.19, ny: 0.28, r: 34, notch: 2.35, lotus: null },
-      { nx: 0.85, ny: 0.22, r: 46, notch: 3.7, lotus: 'cream' },
-      { nx: 0.79, ny: 0.16, r: 32, notch: 5.1, lotus: null },
-      { nx: 0.16, ny: 0.79, r: 42, notch: -0.9, lotus: null },
-      { nx: 0.84, ny: 0.78, r: 45, notch: 2.75, lotus: 'rose' },
-      { nx: 0.76, ny: 0.85, r: 31, notch: 4.3, lotus: null },
+      { nx: 0.11, ny: 0.19, r: 44, notch: 0.62, lotus: 'rose' },
+      { nx: 0.18, ny: 0.27, r: 34, notch: 2.35, lotus: null },
+      { nx: 0.09, ny: 0.30, r: 29, notch: 5.2, lotus: null },
+      { nx: 0.87, ny: 0.20, r: 46, notch: 3.7, lotus: 'cream' },
+      { nx: 0.79, ny: 0.15, r: 33, notch: 5.05, lotus: null },
+      { nx: 0.90, ny: 0.31, r: 31, notch: 1.9, lotus: null },
+      { nx: 0.14, ny: 0.80, r: 45, notch: -0.85, lotus: 'cream' },
+      { nx: 0.23, ny: 0.85, r: 32, notch: 1.4, lotus: null },
+      { nx: 0.84, ny: 0.79, r: 47, notch: 2.75, lotus: 'rose' },
+      { nx: 0.75, ny: 0.86, r: 33, notch: 4.3, lotus: null },
+      { nx: 0.91, ny: 0.71, r: 30, notch: 0.2, lotus: null },
     ];
 
-    const padCount = viewW < 640 ? 5 : anchors.length;
+    const padCount = viewW < 680 ? 7 : anchors.length;
     state.pads = [];
     for (let i = 0; i < padCount; i += 1) {
       const a = anchors[i];
@@ -1010,22 +1116,23 @@
   function updateLilyPads() {
     for (let i = 0; i < state.pads.length; i += 1) {
       const p = state.pads[i];
-      p.x = p.baseX + Math.sin(state.time * 0.55 + p.phase) * 3.5;
-      p.y = p.baseY + Math.cos(state.time * 0.43 + p.phase * 1.3) * 2.8;
-      p.notchAngle = p.baseNotch + Math.sin(state.time * 0.31 + p.phase) * 0.08;
+      p.x = p.baseX + Math.sin(state.time * 0.52 + p.phase) * 3.8;
+      p.y = p.baseY + Math.cos(state.time * 0.41 + p.phase * 1.3) * 3.0;
+      p.notchAngle = p.baseNotch + Math.sin(state.time * 0.29 + p.phase) * 0.08;
     }
   }
 
   function drawLilyPadsAndLotus() {
     const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
+    const padChars = [G['.'], G[':'], G['+'], G['*'], G['%'], G['#'], G['@']];
 
     for (let i = 0; i < state.pads.length; i += 1) {
       const p = state.pads[i];
       const padR = p.r;
-      const shX = p.x + 7;
-      const shY = p.y + 9;
+      const shX = p.x + 6;
+      const shY = p.y + 8;
 
-      // Soft rim shadow beneath floating pad
+      // Soft floating shadow beneath pad
       const sMinC = Math.max(0, Math.floor((shX - padR) / cellW));
       const sMaxC = Math.min(cols - 1, Math.ceil((shX + padR) / cellW));
       const sMinR = Math.max(0, Math.floor((shY - padR) / cellH));
@@ -1041,19 +1148,19 @@
           const d = Math.hypot(dx, dy);
           if (d <= padR) {
             const ang = Math.atan2(dy, dx);
-            if (Math.abs(wrapAngle(ang - p.notchAngle)) < 0.32) continue;
+            if (Math.abs(wrapAngle(ang - p.notchAngle)) < 0.3) continue;
             const idx = rowOffset + c;
             if (colorIdx[idx] === 0) {
               glyphIdx[idx] = G['.'];
-              colorIdx[idx] = C.SHADOW_SOFT;
+              colorIdx[idx] = C.SHADOW_WATER;
             } else {
-              colorIdx[idx] = C.SHADOW_DEEP;
+              colorIdx[idx] = C.PAD_SHADOW;
             }
           }
         }
       }
 
-      // Pad blade with V-notch and radial veins
+      // Solid densely dithered pad blade with crisp V-notch, veins & bright rim
       const minC = Math.max(0, Math.floor((p.x - padR - cellW) / cellW));
       const maxC = Math.min(cols - 1, Math.ceil((p.x + padR + cellW) / cellW));
       const minR = Math.max(0, Math.floor((p.y - padR - cellH) / cellH));
@@ -1068,38 +1175,52 @@
           const dx = wx - p.x;
           const d = Math.hypot(dx, dy);
           const ang = Math.atan2(dy, dx);
-          const wobble = Math.sin(ang * 6 + p.phase) * 1.8;
+          const wobble = Math.sin(ang * 6 + p.phase) * 1.6;
           const edgeR = padR + wobble;
           if (d > edgeR) continue;
 
-          // Notched V-cutout
           const relAng = Math.abs(wrapAngle(ang - p.notchAngle));
-          if (relAng < 0.34 && d > edgeR * 0.14) continue;
+          if (relAng < 0.31 && d > edgeR * 0.11) continue;
 
           const normR = d / edgeR;
           const idx = rowOffset + c;
+          const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
 
-          // Radial veins (8 spokes)
-          const spokePhase = Math.abs(Math.sin((ang - p.notchAngle) * 4.0));
-          const isVein = spokePhase < 0.11 && normR > 0.18 && normR < 0.9;
-          const isTopLeftRim = normR > 0.86 && dx + dy < 0;
+          const spokePhase = Math.abs(Math.sin((ang - p.notchAngle) * 4.5));
+          const isVein = spokePhase < 0.085 && normR > 0.14 && normR < 0.9;
+          const isNotchEdge = relAng < 0.39 && d > edgeR * 0.14;
+          const isRim = normR > 0.87;
+          const topLeftBias = (-dx - dy) / (edgeR * 1.414);
 
-          if (normR < 0.16 && !p.lotus) {
-            glyphIdx[idx] = G['+'];
-            colorIdx[idx] = C.PAD_3;
-          } else if (isTopLeftRim) {
-            glyphIdx[idx] = G['~'];
-            colorIdx[idx] = C.PAD_4;
-          } else if (normR > 0.88) {
-            glyphIdx[idx] = G[','];
-            colorIdx[idx] = C.PAD_2;
+          if (isNotchEdge) {
+            glyphIdx[idx] = G[':'];
+            colorIdx[idx] = C.PAD_0;
           } else if (isVein) {
-            glyphIdx[idx] = G[directionalChar(dx, dy)];
-            colorIdx[idx] = C.PAD_3;
+            glyphIdx[idx] = normR > 0.55 ? G[':'] : G['+'];
+            colorIdx[idx] = C.PAD_0;
+          } else if (isRim) {
+            if (topLeftBias > -0.15) {
+              glyphIdx[idx] = G['%'];
+              colorIdx[idx] = C.PAD_4;
+            } else {
+              glyphIdx[idx] = G['*'];
+              colorIdx[idx] = C.PAD_1;
+            }
           } else {
-            const tex = hash2D(c, r);
-            glyphIdx[idx] = tex > 0.65 ? G['o'] : tex > 0.32 ? G[':'] : G['.'];
-            colorIdx[idx] = dx + dy < 0 ? C.PAD_2 : tex > 0.45 ? C.PAD_1 : C.PAD_0;
+            const shade = clamp(0.48 + topLeftBias * 0.34 + (1 - normR) * 0.16, 0.1, 0.99);
+            const dithered = clamp(shade + (bayer - 0.5) * 0.22, 0.05, 0.99);
+            const gSlot = Math.min(padChars.length - 1, Math.floor(dithered * padChars.length));
+            glyphIdx[idx] = padChars[gSlot];
+            colorIdx[idx] =
+              dithered < 0.24
+                ? C.PAD_0
+                : dithered < 0.45
+                  ? C.PAD_1
+                  : dithered < 0.68
+                    ? C.PAD_2
+                    : dithered < 0.88
+                      ? C.PAD_3
+                      : C.PAD_4;
           }
         }
       }
@@ -1112,18 +1233,20 @@
 
   function drawLotusBlossom(pad) {
     const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
-    const fx = pad.x - Math.cos(pad.notchAngle) * (pad.r * 0.16);
-    const fy = pad.y - Math.sin(pad.notchAngle) * (pad.r * 0.16);
-    const flowerR = pad.r * 0.48;
+    const fx = pad.x - Math.cos(pad.notchAngle) * (pad.r * 0.15);
+    const fy = pad.y - Math.sin(pad.notchAngle) * (pad.r * 0.15);
+    const flowerR = Math.max(22, pad.r * 0.54);
 
     const minC = Math.max(0, Math.floor((fx - flowerR - cellW) / cellW));
     const maxC = Math.min(cols - 1, Math.ceil((fx + flowerR + cellW) / cellW));
     const minR = Math.max(0, Math.floor((fy - flowerR - cellH) / cellH));
     const maxR = Math.min(rows - 1, Math.ceil((fy + flowerR + cellH) / cellH));
 
-    const cOuter = pad.lotus === 'rose' ? C.ROSE_0 : C.CREAM_0;
-    const cMid = pad.lotus === 'rose' ? C.ROSE_1 : C.CREAM_1;
-    const cInner = pad.lotus === 'rose' ? C.ROSE_2 : C.CREAM_2;
+    const isRose = pad.lotus === 'rose';
+    const cOuter = isRose ? C.ROSE_0 : C.CREAM_0;
+    const cMid = isRose ? C.ROSE_1 : C.CREAM_1;
+    const cInner = isRose ? C.ROSE_2 : C.CREAM_2;
+    const cPeak = isRose ? C.ROSE_3 : C.CREAM_2;
 
     for (let r = minR; r <= maxR; r += 1) {
       const wy = r * cellH + cellH * 0.5;
@@ -1135,24 +1258,32 @@
         const d = Math.hypot(dx, dy);
         if (d > flowerR) continue;
 
+        const normD = d / flowerR;
         const idx = rowOffset + c;
-        if (d < flowerR * 0.24) {
-          glyphIdx[idx] = d < flowerR * 0.12 ? G['*'] : G['o'];
+
+        // Bright golden-yellow center
+        if (normD < 0.25) {
+          glyphIdx[idx] = normD < 0.13 ? G['@'] : G['*'];
           colorIdx[idx] = C.STAMEN;
           continue;
         }
 
-        const ang = Math.atan2(dy, dx) + pad.phase * 0.2;
-        const outerLobe = 0.55 + 0.45 * Math.abs(Math.cos(ang * 4.0));
-        const innerLobe = 0.52 + 0.48 * Math.abs(Math.cos(ang * 4.0 + Math.PI / 4));
-        const normD = d / flowerR;
+        const ang = Math.atan2(dy, dx) + pad.phase * 0.22;
+        const outerLobe = 0.56 + 0.44 * Math.abs(Math.cos(ang * 4.0));
+        const midLobe = 0.52 + 0.48 * Math.abs(Math.cos(ang * 4.0 + Math.PI / 4));
+        const innerLobe = 0.54 + 0.46 * Math.abs(Math.cos(ang * 3.0 + 0.4));
+        const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
 
-        if (normD <= innerLobe * 0.66) {
-          glyphIdx[idx] = normD < 0.42 ? G['v'] : G['o'];
+        if (normD <= innerLobe * 0.54) {
+          glyphIdx[idx] = bayer > 0.45 ? G['#'] : G['%'];
+          colorIdx[idx] = cPeak;
+        } else if (normD <= midLobe * 0.78) {
+          glyphIdx[idx] = normD < 0.48 ? G['#'] : G['*'];
           colorIdx[idx] = cInner;
         } else if (normD <= outerLobe) {
-          glyphIdx[idx] = normD > outerLobe * 0.85 ? G['^'] : G['@'];
-          colorIdx[idx] = normD > outerLobe * 0.8 ? cOuter : cMid;
+          const tip = normD / Math.max(0.1, outerLobe);
+          glyphIdx[idx] = tip > 0.85 ? G[':'] : tip > 0.68 ? G['+'] : G['%'];
+          colorIdx[idx] = tip > 0.78 ? cOuter : cMid;
         }
       }
     }
@@ -1168,10 +1299,10 @@
     const cx = viewW * 0.5;
     const cy = viewH * 0.5;
     const maxRevealR = Math.hypot(cx, cy) + 40;
-    const revealR = maxRevealR * (1 - Math.pow(1 - p, 1.45));
-    const crestHalf = 22;
+    const revealR = maxRevealR * (1 - Math.pow(1 - p, 1.5));
+    const crestHalf = 24;
     const wakeOffset = 28;
-    const fade = 1 - p * 0.68;
+    const fade = 1 - p * 0.55;
 
     for (let r = 0; r < rows; r += 1) {
       const wy = r * cellH + cellH * 0.5;
@@ -1192,25 +1323,28 @@
         const crestDist = Math.abs(dist - revealR);
         if (crestDist <= crestHalf) {
           const norm = 1 - crestDist / crestHalf;
-          if (norm > 0.62) {
-            glyphIdx[idx] = rippleArcGlyph(dx, dy, 0.9);
+          if (norm > 0.72) {
+            glyphIdx[idx] = G['@'];
             colorIdx[idx] = fade > 0.45 ? C.DROPLET_PEAK : C.RIPPLE_2;
-          } else if (norm > 0.28) {
-            glyphIdx[idx] = G[':'];
+          } else if (norm > 0.45) {
+            glyphIdx[idx] = G['#'];
             colorIdx[idx] = C.RIPPLE_2;
+          } else if (norm > 0.22) {
+            glyphIdx[idx] = G[':'];
+            colorIdx[idx] = C.RIPPLE_1;
           } else {
             glyphIdx[idx] = G['.'];
-            colorIdx[idx] = C.RIPPLE_1;
+            colorIdx[idx] = C.RIPPLE_0;
           }
-        } else if (revealR > 48 && Math.abs(dist - (revealR - wakeOffset)) <= crestHalf * 0.45) {
-          glyphIdx[idx] = rippleArcGlyph(dx, dy, 0.45);
+        } else if (revealR > 48 && Math.abs(dist - (revealR - wakeOffset)) <= crestHalf * 0.42) {
+          glyphIdx[idx] = (r + c) % 2 === 0 ? G[':'] : G['.'];
           colorIdx[idx] = C.RIPPLE_1;
         }
       }
     }
   }
 
-  // --- Frame Render Pipeline (Color-bucketed for minimal fillStyle switches) ---
+  // --- Frame Render Pipeline (Offscreen Glyph Atlas + FillText Fallback) ---
 
   function renderFrame() {
     const {
@@ -1218,9 +1352,13 @@
       rows,
       cellW,
       cellH,
+      sprW,
+      sprH,
       viewW,
       viewH,
+      dpr,
       font,
+      atlasReady,
       glyphIdx,
       colorIdx,
       stoneGlyph,
@@ -1236,24 +1374,54 @@
     // 2. Ambient water currents & glints
     drawWaterCurrents(state.time);
 
-    // 3. Articulated koi flock (shadows then fins & bodies)
+    // 3. Articulated koi flock (shadows then feathered fins & smooth bodies)
     drawKoiShadows();
     drawKoiBodies();
 
-    // 4. Concentric ripples
+    // 4. Delicate concentric ripples
     drawRipples();
 
-    // 5. Floating lily pads & lotus blossoms (top layer; koi swim underneath)
+    // 5. Dense lily pads & multi-petal lotus blossoms (top layer)
     drawLilyPadsAndLotus();
 
-    // 6. Intro expanding droplet reveal
+    // 6. Glowing mist intro droplet reveal
     applyIntroDropletReveal();
 
-    // Paint background once
+    if (atlasReady) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = PALETTE[0];
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let r = 0; r < rows; r += 1) {
+        const dy = r * sprH;
+        const rowOffset = r * cols;
+        for (let c = 0; c < cols; c += 1) {
+          const idx = rowOffset + c;
+          const g = glyphIdx[idx];
+          const colId = colorIdx[idx];
+          if (g === 0 || colId === 0) continue;
+          ctx.drawImage(
+            atlasCanvas,
+            g * sprW,
+            colId * sprH,
+            sprW,
+            sprH,
+            c * sprW,
+            dy,
+            sprW,
+            sprH
+          );
+        }
+      }
+      return;
+    }
+
+    // Color-bucketed text fallback
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = PALETTE[0];
     ctx.fillRect(0, 0, viewW, viewH);
 
-    // Bucket cells by color index
     bucketHead.fill(-1);
     const total = cols * rows;
     for (let i = 0; i < total; i += 1) {
@@ -1293,22 +1461,16 @@
     canvas.style.width = `${viewW}px`;
     canvas.style.height = `${viewH}px`;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
-    const measuredW = ctx.measureText('M').width || 8.4;
-    const cellW = Math.max(7, Math.round(measuredW));
-    const cellH = FONT_SIZE + 1;
-
     const prevW = grid.viewW;
     const prevH = grid.viewH;
 
     grid.viewW = viewW;
     grid.viewH = viewH;
     grid.dpr = dpr;
-    grid.cellW = cellW;
-    grid.cellH = cellH;
-    grid.cols = Math.ceil(viewW / cellW);
-    grid.rows = Math.ceil(viewH / cellH);
+    grid.cellW = CELL_W;
+    grid.cellH = CELL_H;
+    grid.cols = Math.ceil(viewW / CELL_W);
+    grid.rows = Math.ceil(viewH / CELL_H);
     grid.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
 
     const total = grid.cols * grid.rows;
@@ -1318,6 +1480,7 @@
     grid.stoneColor = new Uint8Array(total);
     grid.bucketNext = new Int32Array(total);
 
+    buildGlyphAtlas();
     buildStoneFloor();
     initLilyPads();
 
@@ -1672,7 +1835,7 @@
       const rect = canvas.getBoundingClientRect();
       const x = ev.clientX - rect.left;
       const y = ev.clientY - rect.top;
-      spawnRipple(x, y, 125, 2.3);
+      spawnRipple(x, y, 125, 2.3, true);
       startleNearbyKoi(x, y);
     });
 

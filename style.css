@@ -1,15 +1,15 @@
 :root {
-  --bg: #070a09;
-  --fg: rgba(223, 217, 200, 0.9);
-  --fg-muted: rgba(138, 168, 163, 0.62);
-  --fg-dim: rgba(92, 128, 124, 0.56);
-  --hud-surface: rgba(11, 16, 15, 0.56);
-  --hud-surface-focus: rgba(13, 19, 18, 0.78);
-  --hud-border: rgba(92, 128, 124, 0.22);
-  --hud-border-focus: rgba(216, 116, 86, 0.45);
-  --accent-coral: #d87456;
-  --accent-coral-soft: rgba(216, 116, 86, 0.28);
-  --accent-sage: #5c807c;
+  --bg: #040605;
+  --fg: rgba(242, 237, 228, 0.92);
+  --fg-muted: rgba(154, 166, 173, 0.66);
+  --fg-dim: rgba(117, 145, 156, 0.58);
+  --hud-surface: rgba(8, 13, 12, 0.58);
+  --hud-surface-focus: rgba(10, 16, 15, 0.8);
+  --hud-border: rgba(117, 145, 156, 0.24);
+  --hud-border-focus: rgba(232, 98, 70, 0.48);
+  --accent-coral: #e86246;
+  --accent-coral-soft: rgba(232, 98, 70, 0.28);
+  --accent-sage: #75919c;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", "Liberation Mono", "Courier New", monospace;
 }
 
@@ -71,7 +71,7 @@ body {
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--fg);
-  text-shadow: 0 2px 14px rgba(7, 10, 9, 0.92);
+  text-shadow: 0 2px 16px rgba(4, 6, 5, 0.96);
   cursor: pointer;
   user-select: none;
   pointer-events: auto;
