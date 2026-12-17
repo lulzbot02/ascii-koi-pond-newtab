@@ -30,11 +30,11 @@
     '#0d131a', // 2: deep floor shadow over stone
     '#11181f', // 3: slate stone crevice
     '#19222b', // 4: slate stone dark
-    '#24313d', // 5: slate stone mid
-    '#314152', // 6: slate stone light
-    '#405366', // 7: slate stone highlight
-    '#16221b', // 8: mossy stone dark
-    '#213328', // 9: mossy stone mid
+    '#2a3947', // 5: slate stone mid
+    '#3a4e61', // 6: slate stone light
+    '#4d647a', // 7: slate stone highlight
+    '#1a2920', // 8: mossy stone dark
+    '#283f31', // 9: mossy stone mid
     '#0d171d', // 10: water current faint
     '#162630', // 11: water current soft
     '#203642', // 12: water current mid
@@ -68,14 +68,14 @@
     '#789950', // 40: lily pad sage
     '#a6c46c', // 41: lily pad sunlit
     '#cbe08d', // 42: lily pad chartreuse highlight
-    '#9e526b', // 43: lotus rose outer
-    '#d6839d', // 44: lotus rose mid
-    '#f5bfd0', // 45: lotus rose inner
-    '#ffe3ec', // 46: lotus rose highlight
-    '#a8a28e', // 47: lotus cream outer
-    '#dcd7c5', // 48: lotus cream mid
-    '#f7f4e8', // 49: lotus cream inner
-    '#f5d76e', // 50: lotus golden stamen
+    '#b85c79', // 43: lotus rose outer
+    '#e896b0', // 44: lotus rose mid
+    '#ffd4e2', // 45: lotus rose inner
+    '#ffe8f0', // 46: lotus rose highlight
+    '#c4bda4', // 47: lotus cream outer
+    '#ede8d5', // 48: lotus cream mid
+    '#fffcf0', // 49: lotus cream inner
+    '#ffe066', // 50: lotus golden stamen
     '#070c0c', // 51: deep basin stone darkest
     '#0b1214', // 52: deep basin stone mid
     '#0e171a', // 53: deep basin stone edge
@@ -436,7 +436,12 @@
             continue;
           }
 
-          const lum = clamp(diffuse * 0.86 * (1.0 - rim * 0.25) + 0.14, 0.08, 0.99);
+          const rimLift = clamp((edgeFactor - 0.55) / 0.3, 0, 1);
+          const lum = clamp(
+            diffuse * (0.86 + 0.08 * rimLift) * (1.0 - rim * 0.23) + (0.14 + 0.04 * rimLift),
+            0.08,
+            0.99
+          );
           const dithered = clamp(lum + (bayer - 0.5) * 0.24, 0.05, 0.99);
 
           const chIndex = Math.min(stoneChars.length - 1, Math.floor(dithered * stoneChars.length));
@@ -1891,15 +1896,15 @@
   }
 
   function drawLotusBlossom(pad) {
-    const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
-    const fx = pad.x - Math.cos(pad.notchAngle) * (pad.r * 0.15);
-    const fy = pad.y - Math.sin(pad.notchAngle) * (pad.r * 0.15);
-    const flowerR = Math.max(22, pad.r * 0.54);
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    const fx = pad.x - Math.cos(pad.notchAngle) * (pad.r * 0.14);
+    const fy = pad.y - Math.sin(pad.notchAngle) * (pad.r * 0.14);
+    const flowerR = Math.max(27.5, pad.r * 0.68);
 
-    const minC = Math.max(0, Math.floor((fx - flowerR - cellW) / cellW));
-    const maxC = Math.min(cols - 1, Math.ceil((fx + flowerR + cellW) / cellW));
-    const minR = Math.max(0, Math.floor((fy - flowerR - cellH) / cellH));
-    const maxR = Math.min(rows - 1, Math.ceil((fy + flowerR + cellH) / cellH));
+    const minC = Math.max(0, Math.floor((fx - flowerR - cellW - offsetX) / cellW));
+    const maxC = Math.min(cols - 1, Math.ceil((fx + flowerR + cellW - offsetX) / cellW));
+    const minR = Math.max(0, Math.floor((fy - flowerR - cellH - offsetY) / cellH));
+    const maxR = Math.min(rows - 1, Math.ceil((fy + flowerR + cellH - offsetY) / cellH));
 
     const isRose = pad.lotus === 'rose';
     const cOuter = isRose ? C.ROSE_0 : C.CREAM_0;
@@ -1908,11 +1913,11 @@
     const cPeak = isRose ? C.ROSE_3 : C.CREAM_2;
 
     for (let r = minR; r <= maxR; r += 1) {
-      const wy = r * cellH + cellH * 0.5;
+      const wy = offsetY + (r + 0.5) * cellH;
       const dy = wy - fy;
       const rowOffset = r * cols;
       for (let c = minC; c <= maxC; c += 1) {
-        const wx = c * cellW + cellW * 0.5;
+        const wx = offsetX + (c + 0.5) * cellW;
         const dx = wx - fx;
         const d = Math.hypot(dx, dy);
         if (d > flowerR) continue;
@@ -1920,28 +1925,28 @@
         const normD = d / flowerR;
         const idx = rowOffset + c;
 
-        // Bright golden-yellow center
-        if (normD < 0.25) {
-          glyphIdx[idx] = normD < 0.13 ? G['@'] : G['*'];
+        // Crisp golden-yellow center
+        if (normD < 0.26) {
+          glyphIdx[idx] = normD < 0.15 ? G['@'] : G['*'];
           colorIdx[idx] = C.STAMEN;
           continue;
         }
 
         const ang = Math.atan2(dy, dx) + pad.phase * 0.22;
-        const outerLobe = 0.56 + 0.44 * Math.abs(Math.cos(ang * 4.0));
-        const midLobe = 0.52 + 0.48 * Math.abs(Math.cos(ang * 4.0 + Math.PI / 4));
-        const innerLobe = 0.54 + 0.46 * Math.abs(Math.cos(ang * 3.0 + 0.4));
+        const outerLobe = 0.64 + 0.36 * Math.abs(Math.cos(ang * 4.0));
+        const midLobe = 0.60 + 0.40 * Math.abs(Math.cos(ang * 4.0 + Math.PI / 4));
+        const innerLobe = 0.58 + 0.42 * Math.abs(Math.cos(ang * 3.0 + 0.4));
         const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
 
-        if (normD <= innerLobe * 0.54) {
-          glyphIdx[idx] = bayer > 0.45 ? G['#'] : G['%'];
-          colorIdx[idx] = cPeak;
-        } else if (normD <= midLobe * 0.78) {
-          glyphIdx[idx] = normD < 0.48 ? G['#'] : G['*'];
-          colorIdx[idx] = cInner;
+        if (normD <= innerLobe * 0.56) {
+          glyphIdx[idx] = bayer > 0.42 ? G['#'] : G['%'];
+          colorIdx[idx] = normD < 0.38 ? cPeak : cInner;
+        } else if (normD <= midLobe * 0.80) {
+          glyphIdx[idx] = normD < 0.54 ? G['#'] : normD < 0.68 ? G['%'] : G['*'];
+          colorIdx[idx] = normD < 0.60 ? cInner : cMid;
         } else if (normD <= outerLobe) {
           const tip = normD / Math.max(0.1, outerLobe);
-          glyphIdx[idx] = tip > 0.85 ? G[':'] : tip > 0.68 ? G['+'] : G['%'];
+          glyphIdx[idx] = tip > 0.88 ? G['+'] : tip > 0.70 ? G['*'] : G['%'];
           colorIdx[idx] = tip > 0.78 ? cOuter : cMid;
         }
       }
