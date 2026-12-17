@@ -26,31 +26,31 @@
   // High-contrast terminal palette
   const PALETTE = [
     '#040605', // 0: pond background
-    '#090e12', // 1: soft floor shadow over water
-    '#0f161d', // 2: deep floor shadow over stone
-    '#17202a', // 3: slate stone crevice
-    '#25303d', // 4: slate stone dark
-    '#39495c', // 5: slate stone mid
-    '#52667d', // 6: slate stone light
-    '#6f859e', // 7: slate stone highlight
-    '#1e2e24', // 8: mossy stone dark
-    '#2d4534', // 9: mossy stone mid
+    '#080c10', // 1: soft floor shadow over water
+    '#0d131a', // 2: deep floor shadow over stone
+    '#11181f', // 3: slate stone crevice
+    '#19222b', // 4: slate stone dark
+    '#24313d', // 5: slate stone mid
+    '#314152', // 6: slate stone light
+    '#405366', // 7: slate stone highlight
+    '#16221b', // 8: mossy stone dark
+    '#213328', // 9: mossy stone mid
     '#0d171d', // 10: water current faint
     '#162630', // 11: water current soft
     '#203642', // 12: water current mid
     '#385563', // 13: water glint
-    '#8f3321', // 14: coral-vermilion flank
-    '#c94d34', // 15: coral-vermilion mid
-    '#e86246', // 16: coral-vermilion dorsal
-    '#9c9689', // 17: ivory koi flank
-    '#d6cfc2', // 18: ivory koi mid
-    '#f2ede4', // 19: ivory koi dorsal
-    '#997723', // 20: yamabuki gold flank
-    '#d9b045', // 21: yamabuki gold mid
-    '#f5d36c', // 22: yamabuki gold dorsal
-    '#1c1e22', // 23: sumi charcoal dark
-    '#2b2e33', // 24: sumi charcoal mid
-    '#434850', // 25: sumi charcoal dorsal
+    '#9e3b27', // 14: coral-vermilion flank
+    '#d45439', // 15: coral-vermilion mid
+    '#ed6a4e', // 16: coral-vermilion dorsal
+    '#aba497', // 17: ivory koi flank
+    '#dcd6ca', // 18: ivory koi mid
+    '#f4efe6', // 19: ivory koi dorsal
+    '#a68229', // 20: yamabuki gold flank
+    '#deb54a', // 21: yamabuki gold mid
+    '#f7d672', // 22: yamabuki gold dorsal
+    '#282d33', // 23: sumi charcoal dark
+    '#383f47', // 24: sumi charcoal mid
+    '#4e5761', // 25: sumi charcoal dorsal
     '#6f7d85', // 26: feathered pearl fin outer
     '#95a3ab', // 27: feathered pearl fin mid
     '#bcc7ce', // 28: feathered pearl fin base highlight
@@ -395,7 +395,7 @@
       const rowOffset = r * cols;
       for (let c = 0; c < cols; c += 1) {
         const idx = rowOffset + c;
-        if (colorIdx[idx] !== 0) continue;
+        if (glyphIdx[idx] !== 0 || colorIdx[idx] !== 0) continue;
 
         const wx = c * cellW + cellW * 0.5;
         const w1 = Math.sin(wx * 0.011 + wy * 0.008 - t * 0.65);
@@ -829,18 +829,18 @@
       return tone(C.GOLD_0, C.GOLD_1, C.GOLD_2);
     }
 
-    // showa: deep charcoal base with ivory and coral marbling
-    if (n1 + n2 * 0.48 > 0.3) {
+    // showa: balanced coral-vermilion and ivory bands with velvety sumi accents
+    if (n1 + n2 * 0.45 > 0.08) {
       return tone(C.CORAL_0, C.CORAL_1, C.CORAL_2);
     }
-    if (n2 - n1 * 0.38 > 0.24) {
+    if (n2 - n1 * 0.35 > -0.12) {
       return tone(C.IVORY_0, C.IVORY_1, C.IVORY_2);
     }
     return tone(C.SUMI_0, C.SUMI_1, C.SUMI_2);
   }
 
   function drawKoiShadows() {
-    const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
     const offX = 8;
     const offY = 11;
 
@@ -861,17 +861,18 @@
         if (sy > maxY) maxY = sy;
       }
 
-      const pad = k.maxHalfWidth + cellW;
-      const minC = Math.max(0, Math.floor((minX - pad) / cellW));
-      const maxC = Math.min(cols - 1, Math.ceil((maxX + pad) / cellW));
-      const minR = Math.max(0, Math.floor((minY - pad) / cellH));
-      const maxR = Math.min(rows - 1, Math.ceil((maxY + pad) / cellH));
+      const padX = k.maxHalfWidth + cellW;
+      const padY = k.maxHalfWidth + cellH;
+      const minC = Math.max(0, Math.floor((minX - padX - offsetX) / cellW));
+      const maxC = Math.min(cols - 1, Math.ceil((maxX + padX - offsetX) / cellW));
+      const minR = Math.max(0, Math.floor((minY - padY - offsetY) / cellH));
+      const maxR = Math.min(rows - 1, Math.ceil((maxY + padY - offsetY) / cellH));
 
       for (let r = minR; r <= maxR; r += 1) {
-        const wy = r * cellH + cellH * 0.5;
+        const wy = offsetY + (r + 0.5) * cellH;
         const rowOffset = r * cols;
         for (let c = minC; c <= maxC; c += 1) {
-          const wx = c * cellW + cellW * 0.5;
+          const wx = offsetX + (c + 0.5) * cellW;
           const proj = projectToSpine(spine, wx - offX, wy - offY);
           const hw = koiHalfWidthAt(proj.u, k.maxHalfWidth) * 0.94;
           if (proj.dist > hw) continue;
@@ -889,19 +890,19 @@
   }
 
   function paintFeatheredFan(ax, ay, centerAngle, halfSpread, minR, maxR, finBright, finMid, finOuter, waveBias) {
-    const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
-    const minC = Math.max(0, Math.floor((ax - maxR - cellW) / cellW));
-    const maxC = Math.min(cols - 1, Math.ceil((ax + maxR + cellW) / cellW));
-    const minRow = Math.max(0, Math.floor((ay - maxR - cellH) / cellH));
-    const maxRow = Math.min(rows - 1, Math.ceil((ay + maxR + cellH) / cellH));
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    const minC = Math.max(0, Math.floor((ax - maxR - cellW - offsetX) / cellW));
+    const maxC = Math.min(cols - 1, Math.ceil((ax + maxR + cellW - offsetX) / cellW));
+    const minRow = Math.max(0, Math.floor((ay - maxR - cellH - offsetY) / cellH));
+    const maxRow = Math.min(rows - 1, Math.ceil((ay + maxR + cellH - offsetY) / cellH));
     const finChars = [G['.'], G[','], G[':'], G['+']];
 
     for (let r = minRow; r <= maxRow; r += 1) {
-      const wy = r * cellH + cellH * 0.5;
+      const wy = offsetY + (r + 0.5) * cellH;
       const dy = wy - ay;
       const rowOffset = r * cols;
       for (let c = minC; c <= maxC; c += 1) {
-        const wx = c * cellW + cellW * 0.5;
+        const wx = offsetX + (c + 0.5) * cellW;
         const dx = wx - ax;
         const dist = Math.hypot(dx, dy);
         if (dist < minR || dist > maxR) continue;
@@ -928,6 +929,12 @@
         glyphIdx[idx] = finChars[gIdx];
         colorIdx[idx] = density > 0.64 ? finBright : density > 0.36 ? finMid : finOuter;
       }
+    }
+  }
+
+  function drawAllKoiFins() {
+    for (let f = 0; f < state.koi.length; f += 1) {
+      drawKoiFins(state.koi[f]);
     }
   }
 
@@ -1012,15 +1019,14 @@
   }
 
   function drawKoiBodies() {
-    const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
-    // Smooth dorsal shading characters (no repetitive o/O/@ rings)
-    const bodyChars = [G['.'], G[':'], G['+'], G['='], G['%'], G['#']];
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    // 100% solid body characters (no sparse '.' interior or row-striping dithers)
+    const bodyChars = [G[':'], G['+'], G['='], G['%'], G['#'], G['@']];
 
     for (let f = 0; f < state.koi.length; f += 1) {
       const k = state.koi[f];
-      drawKoiFins(k);
-
       const spine = k.spine;
+
       let minX = Infinity;
       let maxX = -Infinity;
       let minY = Infinity;
@@ -1034,52 +1040,50 @@
         if (pt.y > maxY) maxY = pt.y;
       }
 
-      const pad = k.maxHalfWidth + cellW * 2;
-      const minC = Math.max(0, Math.floor((minX - pad) / cellW));
-      const maxC = Math.min(cols - 1, Math.ceil((maxX + pad) / cellW));
-      const minR = Math.max(0, Math.floor((minY - pad) / cellH));
-      const maxR = Math.min(rows - 1, Math.ceil((maxY + pad) / cellH));
+      const padX = k.maxHalfWidth + cellW * 2;
+      const padY = k.maxHalfWidth + cellH * 2;
+      const minC = Math.max(0, Math.floor((minX - padX - offsetX) / cellW));
+      const maxC = Math.min(cols - 1, Math.ceil((maxX + padX - offsetX) / cellW));
+      const minR = Math.max(0, Math.floor((minY - padY - offsetY) / cellH));
+      const maxR = Math.min(rows - 1, Math.ceil((maxY + padY - offsetY) / cellH));
 
       for (let r = minR; r <= maxR; r += 1) {
-        const wy = r * cellH + cellH * 0.5;
+        const wy = offsetY + (r + 0.5) * cellH;
         const rowOffset = r * cols;
 
         for (let c = minC; c <= maxC; c += 1) {
-          const wx = c * cellW + cellW * 0.5;
+          const wx = offsetX + (c + 0.5) * cellW;
           const proj = projectToSpine(spine, wx, wy);
           const hw = koiHalfWidthAt(proj.u, k.maxHalfWidth);
           if (proj.dist > hw) continue;
 
           const nx = -proj.ty;
           const ny = proj.tx;
-          const lateral = (wx - proj.px) * nx + (wy - proj.py) * ny;
-          const vNorm = clamp(lateral / Math.max(1, hw), -1, 1);
+          const signedOffset = (wx - proj.px) * nx + (wy - proj.py) * ny;
+          const vNorm = clamp(signedOffset / Math.max(1, hw), -1, 1);
 
+          // Symmetrical dorsal convexity + subtle top-left light (prevents horizontal striping)
           const dome = Math.sqrt(Math.max(0, 1 - vNorm * vNorm));
-          const lightDot = -0.52 * (nx * vNorm) - 0.55 * (ny * vNorm) + 0.65 * dome;
-          const centerBoost = 0.22 * (1 - Math.abs(vNorm));
-          const shade = clamp(0.24 + lightDot * 0.58 + centerBoost, 0.06, 0.99);
-
-          const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
-          const dithered = clamp(shade + (bayer - 0.5) * 0.16, 0.05, 0.99);
+          const lightBias = -0.28 * (nx * vNorm) - 0.28 * (ny * vNorm);
+          const shade = clamp(0.24 + dome * 0.68 + lightBias * 0.22, 0.14, 0.99);
 
           const idx = rowOffset + c;
-          const gSlot = Math.min(bodyChars.length - 1, Math.floor(dithered * bodyChars.length));
+          const gSlot = Math.min(bodyChars.length - 1, Math.floor(shade * bodyChars.length));
           glyphIdx[idx] = bodyChars[gSlot];
           colorIdx[idx] = pickKoiColor(k, proj.u, vNorm, shade);
         }
       }
 
-      // Subtle paired eyes near head segment 2
+      // Crisp paired eyes near head segment 2
       const eyePt = spine[2];
       const enx = -eyePt.ty;
       const eny = eyePt.tx;
-      const eyeOffset = koiHalfWidthAt(2 / (SPINE_COUNT - 1), k.maxHalfWidth) * 0.58;
+      const eyeOffset = koiHalfWidthAt(2 / (SPINE_COUNT - 1), k.maxHalfWidth) * 0.56;
       for (let side = -1; side <= 1; side += 2) {
         const ex = eyePt.x + enx * eyeOffset * side;
         const ey = eyePt.y + eny * eyeOffset * side;
-        const ec = Math.floor(ex / cellW);
-        const er = Math.floor(ey / cellH);
+        const ec = Math.round((ex - offsetX) / cellW - 0.5);
+        const er = Math.round((ey - offsetY) / cellH - 0.5);
         if (ec >= 0 && ec < cols && er >= 0 && er < rows) {
           const eIdx = er * cols + ec;
           glyphIdx[eIdx] = G[':'];
@@ -1496,24 +1500,29 @@
       bucketNext,
     } = grid;
 
-    // 1. Submerged river stones
+    // 1. Submerged river stones (deep pond floor)
     glyphIdx.set(stoneGlyph);
     colorIdx.set(stoneColor);
 
-    // 2. Ambient water currents & glints
+    // 2. Ambient water currents & glints (empty water cells only)
     drawWaterCurrents(state.time);
 
-    // 3. Articulated koi flock (shadows then feathered fins & smooth bodies)
+    // 3. All koi floor shadows (Pass 1)
     drawKoiShadows();
+
+    // 4. All koi pectoral/pelvic fans & forked tails (Pass 2)
+    drawAllKoiFins();
+
+    // 5. All solid koi bodies via per-cell rasterizer (Pass 3)
     drawKoiBodies();
 
-    // 4. Delicate concentric ripples
+    // 6. Delicate concentric ripples
     drawRipples();
 
-    // 5. Dense lily pads & multi-petal lotus blossoms (top layer)
+    // 7. Floating lily pads & multi-petal lotus blossoms (top layer)
     drawLilyPadsAndLotus();
 
-    // 6. Glowing mist intro droplet reveal
+    // 8. Intro expanding droplet reveal
     applyIntroDropletReveal();
 
     if (atlasReady) {
