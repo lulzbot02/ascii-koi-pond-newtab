@@ -76,6 +76,24 @@
     '#dcd7c5', // 48: lotus cream mid
     '#f7f4e8', // 49: lotus cream inner
     '#f5d76e', // 50: lotus golden stamen
+    '#070c0c', // 51: deep basin stone darkest
+    '#0b1214', // 52: deep basin stone mid
+    '#0e171a', // 53: deep basin stone edge
+    '#131e22', // 54: deep basin faint shimmer
+    '#1c2b30', // 55: deep basin shimmer peak
+    '#142925', // 56: submerged pondweed dark
+    '#1d3832', // 57: submerged pondweed mid
+    '#274a40', // 58: submerged pondweed tip
+    '#38522d', // 59: floating duckweed dark
+    '#51703e', // 60: floating duckweed mid
+    '#6d8f52', // 61: floating duckweed bright
+    '#243822', // 62: corner reed dark
+    '#3a5732', // 63: corner reed mid
+    '#557844', // 64: corner reed bright
+    '#223036', // 65: koi kick wake fading
+    '#3e545c', // 66: koi kick wake bright
+    '#d48599', // 67: drifting rose petal
+    '#e6e0cf', // 68: drifting cream petal
   ];
 
   const C = {
@@ -130,10 +148,28 @@
     CREAM_1: 48,
     CREAM_2: 49,
     STAMEN: 50,
+    BASIN_STONE_0: 51,
+    BASIN_STONE_1: 52,
+    BASIN_STONE_2: 53,
+    BASIN_SHIMMER_0: 54,
+    BASIN_SHIMMER_1: 55,
+    WEED_0: 56,
+    WEED_1: 57,
+    WEED_2: 58,
+    DUCK_0: 59,
+    DUCK_1: 60,
+    DUCK_2: 61,
+    REED_0: 62,
+    REED_1: 63,
+    REED_2: 64,
+    WAKE_0: 65,
+    WAKE_1: 66,
+    PETAL_ROSE: 67,
+    PETAL_CREAM: 68,
   };
 
-  // Delicate, high-density terminal glyph ramp (no clunky brackets/sticks)
-  const GLYPHS = ' .,:;~=+*%#@';
+  // Terminal glyph ramp (extended with pondweed, bud, duckweed, and reed glyphs)
+  const GLYPHS = ' .,:;~=+*%#@()o/\\|';
   const G = Object.create(null);
   for (let i = 0; i < GLYPHS.length; i += 1) {
     G[GLYPHS[i]] = i;
@@ -209,7 +245,15 @@
     koi: [],
     ripples: [],
     pads: [],
+    pondweeds: [],
+    duckweed: [],
+    reeds: [],
+    wakes: [],
+    petals: [],
   };
+
+  const SHADOW_OFF_COLS = 2.2;
+  const SHADOW_OFF_ROWS = 1.3;
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -269,7 +313,7 @@
     grid.atlasReady = true;
   }
 
-  // --- Layer 1: Lush Stippled Submerged River Stones (cached per resize) ---
+  // --- Layer 1: Deep-Basin Radial-Dimmed Submerged River Stones (cached per resize) ---
 
   function buildStoneFloor() {
     const { cols, rows, cellW, cellH, viewW, viewH, stoneGlyph, stoneColor } = grid;
@@ -277,29 +321,29 @@
     stoneColor.fill(0);
 
     const areaScale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.75, 1.35);
-    const clusterCount = clamp(Math.round(18 * areaScale), 14, 24);
+    const clusterCount = clamp(Math.round(20 * areaScale), 16, 24);
     const stones = [];
 
-    // Anchor rich stone beds along lower & side margins, plus deeper floor clusters
+    // Concentrate rich stone beds along the perimeter, corners, and side shelves
+    // with sparse deep stepping beds transitioning softly toward the darker center basin
     const bedAnchors = [
-      [0.12, 0.84], [0.28, 0.88], [0.46, 0.90], [0.68, 0.88], [0.87, 0.82],
-      [0.08, 0.60], [0.16, 0.42], [0.10, 0.19], [0.30, 0.12], [0.56, 0.11],
-      [0.80, 0.15], [0.91, 0.38], [0.88, 0.64], [0.36, 0.68], [0.64, 0.66],
-      [0.26, 0.34], [0.72, 0.36], [0.50, 0.25], [0.48, 0.74], [0.18, 0.74],
-      [0.78, 0.74], [0.60, 0.48], [0.38, 0.48], [0.92, 0.18],
+      [0.09, 0.86], [0.24, 0.90], [0.42, 0.92], [0.60, 0.91], [0.78, 0.89], [0.92, 0.82],
+      [0.06, 0.64], [0.08, 0.42], [0.08, 0.19], [0.23, 0.10], [0.44, 0.08], [0.66, 0.09],
+      [0.84, 0.13], [0.93, 0.32], [0.93, 0.58], [0.18, 0.74], [0.82, 0.72], [0.19, 0.27],
+      [0.81, 0.27], [0.34, 0.77], [0.67, 0.76], [0.35, 0.24], [0.66, 0.25], [0.50, 0.56],
     ];
 
     for (let c = 0; c < clusterCount; c += 1) {
       const seedBase = c * 37 + cols * 5 + rows * 11;
       const anchor = bedAnchors[c % bedAnchors.length];
-      const cx = (anchor[0] + (hash2D(seedBase, 1) - 0.5) * 0.08) * viewW;
-      const cy = (anchor[1] + (hash2D(seedBase, 2) - 0.5) * 0.08) * viewH;
+      const cx = (anchor[0] + (hash2D(seedBase, 1) - 0.5) * 0.07) * viewW;
+      const cy = (anchor[1] + (hash2D(seedBase, 2) - 0.5) * 0.07) * viewH;
       const count = 3 + Math.floor(hash2D(seedBase, 3) * 4);
 
       for (let s = 0; s < count; s += 1) {
         const sid = seedBase + s * 19;
         const offsetAng = hash2D(sid, 4) * Math.PI * 2;
-        const offsetDist = (12 + hash2D(sid, 5) * 56) * areaScale;
+        const offsetDist = (12 + hash2D(sid, 5) * 54) * areaScale;
         const rx = (26 + hash2D(sid, 6) * 40) * areaScale;
         const ry = rx * (0.58 + hash2D(sid, 7) * 0.32);
         const rot = hash2D(sid, 8) * Math.PI;
@@ -321,6 +365,10 @@
     const lightX = -0.55;
     const lightY = -0.58;
     const lightZ = 0.6;
+    const invHalfW = 1 / Math.max(1, viewW * 0.5);
+    const invHalfH = 1 / Math.max(1, viewH * 0.5);
+    const centerX = viewW * 0.5;
+    const centerY = viewH * 0.48;
 
     for (let s = 0; s < stones.length; s += 1) {
       const st = stones[s];
@@ -332,6 +380,7 @@
 
       for (let r = minRow; r <= maxRow; r += 1) {
         const wy = r * cellH + cellH * 0.5;
+        const ey = (wy - centerY) * invHalfH;
         const rowOffset = r * cols;
         for (let c = minCol; c <= maxCol; c += 1) {
           const wx = c * cellW + cellW * 0.5;
@@ -347,6 +396,10 @@
           const rr = nx * nx + ny * ny;
           if (rr > 1.0) continue;
 
+          const ex = (wx - centerX) * invHalfW;
+          const edgeFactor = clamp(Math.hypot(ex, ey), 0, 1);
+          const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
+
           const nz = Math.sqrt(Math.max(0, 1.0 - rr));
           const wnx = nx * st.cos - ny * st.sin;
           const wny = nx * st.sin + ny * st.cos;
@@ -354,14 +407,35 @@
           const rim = Math.sqrt(rr);
           const idx = rowOffset + c;
 
-          // Subtle dark crevice border so overlapping pebbles separate cleanly
+          // Deep-basin radial attenuation under central HUD (edgeFactor < 0.55)
+          if (edgeFactor < 0.55) {
+            const basinT = clamp((edgeFactor - 0.1) / 0.45, 0, 1);
+            const depthGain = basinT * basinT * (3 - 2 * basinT);
+            // Thin density smoothly near center so HUD floats over calm deep water
+            if (depthGain + (bayer - 0.5) * 0.42 < 0.24) continue;
+
+            const attLum = clamp((diffuse * 0.78 + 0.16) * lerp(0.18, 0.92, depthGain), 0.05, 0.95);
+            if (rim > 0.87 || depthGain < 0.55) {
+              stoneGlyph[idx] = G['.'];
+              stoneColor[idx] =
+                depthGain < 0.34
+                  ? C.BASIN_STONE_0
+                  : depthGain < 0.65
+                    ? C.BASIN_STONE_1
+                    : C.BASIN_STONE_2;
+            } else {
+              stoneGlyph[idx] = attLum > 0.52 ? G[':'] : G['.'];
+              stoneColor[idx] = attLum > 0.6 ? C.STONE_0 : C.BASIN_STONE_2;
+            }
+            continue;
+          }
+
           if (rim > 0.87) {
             stoneGlyph[idx] = G['.'];
             stoneColor[idx] = C.STONE_CREVICE;
             continue;
           }
 
-          const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
           const lum = clamp(diffuse * 0.86 * (1.0 - rim * 0.25) + 0.14, 0.08, 0.99);
           const dithered = clamp(lum + (bayer - 0.5) * 0.24, 0.05, 0.99);
 
@@ -385,22 +459,122 @@
     }
   }
 
-  // --- Layer 2: Ambient Water Currents ---
+  // --- Layer 2: Submerged Swaying Pondweed (Edge Beds — Under Koi) ---
+
+  function initPondweed() {
+    const { viewW, viewH } = grid;
+    const scale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.75, 1.25);
+    const clusterAnchors = [
+      { nx: 0.05, ny: 0.50, dir: 0.2 },
+      { nx: 0.09, ny: 0.88, dir: -0.95 },
+      { nx: 0.29, ny: 0.94, dir: -1.45 },
+      { nx: 0.72, ny: 0.93, dir: -1.72 },
+      { nx: 0.94, ny: 0.52, dir: 2.95 },
+      { nx: 0.90, ny: 0.12, dir: 2.25 },
+      { nx: 0.28, ny: 0.07, dir: 1.48 },
+    ];
+
+    state.pondweeds = [];
+    const count = viewW < 680 ? 5 : clusterAnchors.length;
+    for (let i = 0; i < count; i += 1) {
+      const a = clusterAnchors[i];
+      const fronds = [];
+      const frondCount = 3 + (i % 3);
+      for (let f = 0; f < frondCount; f += 1) {
+        const sid = i * 29 + f * 13;
+        fronds.push({
+          ox: (hash2D(sid, 1) - 0.5) * 26 * scale,
+          oy: (hash2D(sid, 2) - 0.5) * 18 * scale,
+          angle: a.dir + (hash2D(sid, 3) - 0.5) * 0.7,
+          len: (28 + hash2D(sid, 4) * 26) * scale,
+          phase: hash2D(sid, 5) * Math.PI * 2,
+          speed: 0.65 + hash2D(sid, 6) * 0.45,
+        });
+      }
+      state.pondweeds.push({
+        x: a.nx * viewW,
+        y: a.ny * viewH,
+        fronds,
+      });
+    }
+  }
+
+  function drawPondweed() {
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    const t = state.time;
+
+    for (let i = 0; i < state.pondweeds.length; i += 1) {
+      const cluster = state.pondweeds[i];
+      for (let f = 0; f < cluster.fronds.length; f += 1) {
+        const fr = cluster.fronds[f];
+        const baseX = cluster.x + fr.ox;
+        const baseY = cluster.y + fr.oy;
+        const dirX = Math.cos(fr.angle);
+        const dirY = Math.sin(fr.angle);
+        const perpX = -dirY;
+        const perpY = dirX;
+        const steps = Math.max(5, Math.round(fr.len / 6.5));
+
+        for (let s = 1; s <= steps; s += 1) {
+          const frac = s / steps;
+          const sway = Math.sin(t * fr.speed + fr.phase + frac * 3.1) * (frac * frac * 9.5);
+          const wx = baseX + dirX * (fr.len * frac) + perpX * sway;
+          const wy = baseY + dirY * (fr.len * frac) + perpY * sway;
+          const c = Math.floor((wx - offsetX) / cellW);
+          const r = Math.floor((wy - offsetY) / cellH);
+          if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+
+          const idx = r * cols + c;
+          const bendSlope = Math.cos(t * fr.speed + fr.phase + frac * 3.1);
+          const g =
+            frac > 0.82
+              ? G[',']
+              : Math.abs(bendSlope) < 0.35
+                ? G['~']
+                : bendSlope > 0
+                  ? G['(']
+                  : G[')'];
+          glyphIdx[idx] = g;
+          colorIdx[idx] = frac < 0.35 ? C.WEED_0 : frac < 0.75 ? C.WEED_1 : C.WEED_2;
+        }
+      }
+    }
+  }
+
+  // --- Layer 3: Ambient Water Currents & Deep-Basin Shimmer ---
 
   function drawWaterCurrents(t) {
-    const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
+    const { cols, rows, cellW, cellH, viewW, viewH, glyphIdx, colorIdx } = grid;
+    const invHalfW = 1 / Math.max(1, viewW * 0.5);
+    const invHalfH = 1 / Math.max(1, viewH * 0.5);
+    const centerX = viewW * 0.5;
+    const centerY = viewH * 0.48;
 
     for (let r = 0; r < rows; r += 1) {
       const wy = r * cellH + cellH * 0.5;
+      const ey = (wy - centerY) * invHalfH;
       const rowOffset = r * cols;
       for (let c = 0; c < cols; c += 1) {
         const idx = rowOffset + c;
         if (glyphIdx[idx] !== 0 || colorIdx[idx] !== 0) continue;
 
         const wx = c * cellW + cellW * 0.5;
-        const w1 = Math.sin(wx * 0.011 + wy * 0.008 - t * 0.65);
-        const w2 = Math.sin(-wx * 0.009 + wy * 0.013 + t * 0.48 + 1.7);
+        const ex = (wx - centerX) * invHalfW;
+        const edgeFactor = Math.hypot(ex, ey);
+
+        const w1 = Math.sin(wx * 0.011 + wy * 0.008 - t * 0.62);
+        const w2 = Math.sin(-wx * 0.009 + wy * 0.013 + t * 0.46 + 1.7);
         const wave = (w1 + w2) * 0.5;
+
+        if (edgeFactor < 0.58) {
+          // Subtle living water shimmer across the darker central basin
+          const basinDrift = Math.sin(wx * 0.018 - wy * 0.012 - t * 0.85);
+          if (wave > 0.54 && hash2D(c, r) > 0.72) {
+            glyphIdx[idx] = wave > 0.78 && basinDrift > 0.4 ? G['~'] : wave > 0.66 ? G[':'] : G['.'];
+            colorIdx[idx] = wave > 0.72 ? C.BASIN_SHIMMER_1 : C.BASIN_SHIMMER_0;
+          }
+          continue;
+        }
 
         if (wave > 0.38) {
           const cellSeed = hash2D(c, r);
@@ -512,6 +686,7 @@
       startleBurst: 0,
       startleTimer: 0,
       startleTargetHeading: heading,
+      wakeCooldown: hash2D(index, 24) * 0.25,
       scale,
       bodyLen,
       segLen,
@@ -739,6 +914,68 @@
       k.y = clamp(k.y, 18, Math.max(24, viewH - 18));
 
       solveKoiSpine(k, dt);
+
+      // Emit subtle wake specks behind tail tip during active kick bursts
+      k.wakeCooldown -= dt;
+      if ((k.effort > 0.34 || k.startleBurst > 0.25) && k.wakeCooldown <= 0) {
+        k.wakeCooldown = 0.16 + Math.random() * 0.09;
+        emitKoiWake(k);
+      }
+    }
+  }
+
+  function emitKoiWake(k) {
+    const tail = k.spine[SPINE_COUNT - 1];
+    const backX = -tail.tx;
+    const backY = -tail.ty;
+    const sideX = -backY;
+    const sideY = backX;
+    const burstCount = k.startleBurst > 0.35 ? 3 : 2;
+
+    for (let i = 0; i < burstCount; i += 1) {
+      const side = (i % 2 === 0 ? 1 : -1) * (0.55 + Math.random() * 0.6);
+      const speed = 9 + Math.random() * 10;
+      state.wakes.push({
+        x: tail.x + backX * (5 + Math.random() * 7) + sideX * side * 3,
+        y: tail.y + backY * (5 + Math.random() * 7) + sideY * side * 3,
+        vx: (backX * 0.55 + sideX * side * 0.85) * speed,
+        vy: (backY * 0.55 + sideY * side * 0.85) * speed,
+        age: 0,
+        life: 0.6 + Math.random() * 0.3,
+      });
+    }
+    if (state.wakes.length > 52) {
+      state.wakes.splice(0, state.wakes.length - 52);
+    }
+  }
+
+  function updateWakeParticles(dt) {
+    const drag = Math.exp(-2.1 * dt);
+    for (let i = state.wakes.length - 1; i >= 0; i -= 1) {
+      const w = state.wakes[i];
+      w.age += dt / w.life;
+      if (w.age >= 1) {
+        state.wakes.splice(i, 1);
+        continue;
+      }
+      w.x += w.vx * dt;
+      w.y += w.vy * dt;
+      w.vx *= drag;
+      w.vy *= drag;
+    }
+  }
+
+  function drawWakeParticles() {
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    for (let i = 0; i < state.wakes.length; i += 1) {
+      const w = state.wakes[i];
+      const c = Math.floor((w.x - offsetX) / cellW);
+      const r = Math.floor((w.y - offsetY) / cellH);
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const idx = r * cols + c;
+      const fresh = 1 - w.age;
+      glyphIdx[idx] = fresh > 0.55 ? G[':'] : G['.'];
+      colorIdx[idx] = fresh > 0.48 ? C.WAKE_1 : C.WAKE_0;
     }
   }
 
@@ -839,10 +1076,61 @@
     return tone(C.SUMI_0, C.SUMI_1, C.SUMI_2);
   }
 
+  function drawPadShadows() {
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    const offX = SHADOW_OFF_COLS * cellW;
+    const offY = SHADOW_OFF_ROWS * cellH;
+
+    for (let i = 0; i < state.pads.length; i += 1) {
+      const p = state.pads[i];
+      const padR = p.r;
+      const shX = p.x + offX;
+      const shY = p.y + offY;
+
+      const sMinC = Math.max(0, Math.floor((shX - padR - offsetX) / cellW));
+      const sMaxC = Math.min(cols - 1, Math.ceil((shX + padR - offsetX) / cellW));
+      const sMinR = Math.max(0, Math.floor((shY - padR - offsetY) / cellH));
+      const sMaxR = Math.min(rows - 1, Math.ceil((shY + padR - offsetY) / cellH));
+
+      for (let r = sMinR; r <= sMaxR; r += 1) {
+        const wy = offsetY + (r + 0.5) * cellH;
+        const rowOffset = r * cols;
+        for (let c = sMinC; c <= sMaxC; c += 1) {
+          const wx = offsetX + (c + 0.5) * cellW;
+          const dx = wx - shX;
+          const dy = wy - shY;
+          const d = Math.hypot(dx, dy);
+          if (d > padR) continue;
+
+          if (p.hasNotch) {
+            const ang = Math.atan2(dy, dx);
+            if (Math.abs(wrapAngle(ang - p.notchAngle)) < (p.isBaby ? 0.24 : 0.3) && d > padR * 0.14) {
+              continue;
+            }
+          }
+
+          const idx = rowOffset + c;
+          const curCol = colorIdx[idx];
+          if (
+            curCol === 0 ||
+            (curCol >= C.WATER_0 && curCol <= C.GLINT) ||
+            curCol === C.BASIN_SHIMMER_0 ||
+            curCol === C.BASIN_SHIMMER_1
+          ) {
+            glyphIdx[idx] = G['.'];
+            colorIdx[idx] = C.SHADOW_WATER;
+          } else {
+            colorIdx[idx] = C.SHADOW_STONE;
+          }
+        }
+      }
+    }
+  }
+
   function drawKoiShadows() {
     const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
-    const offX = 8;
-    const offY = 11;
+    const offX = SHADOW_OFF_COLS * cellW;
+    const offY = SHADOW_OFF_ROWS * cellH;
 
     for (let f = 0; f < state.koi.length; f += 1) {
       const k = state.koi[f];
@@ -878,10 +1166,20 @@
           if (proj.dist > hw) continue;
 
           const idx = rowOffset + c;
-          if (colorIdx[idx] === 0) {
+          const curCol = colorIdx[idx];
+          if (
+            curCol === 0 ||
+            (curCol >= C.WATER_0 && curCol <= C.GLINT) ||
+            curCol === C.BASIN_SHIMMER_0 ||
+            curCol === C.BASIN_SHIMMER_1
+          ) {
             glyphIdx[idx] = G['.'];
             colorIdx[idx] = C.SHADOW_WATER;
-          } else if (colorIdx[idx] >= C.STONE_CREVICE && colorIdx[idx] <= C.MOSS_1) {
+          } else if (
+            (curCol >= C.STONE_CREVICE && curCol <= C.MOSS_1) ||
+            (curCol >= C.BASIN_STONE_0 && curCol <= C.BASIN_STONE_2) ||
+            (curCol >= C.WEED_0 && curCol <= C.WEED_2)
+          ) {
             colorIdx[idx] = C.SHADOW_STONE;
           }
         }
@@ -1207,31 +1505,45 @@
     }
   }
 
-  // --- Layer 5: Dense Lily Pads & Multi-Petal Lotus Blossoms (Top Layer) ---
+  // --- Layer 9: Surface Flora (Duckweed, Baby/Mature Lily Pads, Buds, Lotuses & Drifting Petals) ---
 
   function initLilyPads() {
-    const { viewW, viewH } = grid;
+    const { viewW, viewH, cellW } = grid;
     const scale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.76, 1.26);
 
-    // Drifting clusters framing edges & open pockets (4/11 = 36% have lotus blooms)
-    const anchors = [
-      { nx: 0.11, ny: 0.19, r: 44, notch: 0.62, lotus: 'rose' },
-      { nx: 0.18, ny: 0.27, r: 34, notch: 2.35, lotus: null },
-      { nx: 0.09, ny: 0.30, r: 29, notch: 5.2, lotus: null },
-      { nx: 0.87, ny: 0.20, r: 46, notch: 3.7, lotus: 'cream' },
-      { nx: 0.79, ny: 0.15, r: 33, notch: 5.05, lotus: null },
-      { nx: 0.90, ny: 0.31, r: 31, notch: 1.9, lotus: null },
-      { nx: 0.14, ny: 0.80, r: 45, notch: -0.85, lotus: 'cream' },
-      { nx: 0.23, ny: 0.85, r: 32, notch: 1.4, lotus: null },
-      { nx: 0.84, ny: 0.79, r: 47, notch: 2.75, lotus: 'rose' },
-      { nx: 0.75, ny: 0.86, r: 33, notch: 4.3, lotus: null },
-      { nx: 0.91, ny: 0.71, r: 30, notch: 0.2, lotus: null },
+    // Mature V-notched pads framing perimeter & corners (keeping center HUD open)
+    const matureAnchors = [
+      { nx: 0.11, ny: 0.19, r: 44, notch: 0.62, lotus: 'rose', bud: null },
+      { nx: 0.18, ny: 0.27, r: 34, notch: 2.35, lotus: null, bud: null },
+      { nx: 0.09, ny: 0.30, r: 29, notch: 5.2, lotus: null, bud: 'rose' },
+      { nx: 0.87, ny: 0.20, r: 46, notch: 3.7, lotus: 'cream', bud: null },
+      { nx: 0.79, ny: 0.15, r: 33, notch: 5.05, lotus: null, bud: null },
+      { nx: 0.90, ny: 0.31, r: 31, notch: 1.9, lotus: null, bud: 'cream' },
+      { nx: 0.14, ny: 0.80, r: 45, notch: -0.85, lotus: 'cream', bud: null },
+      { nx: 0.23, ny: 0.85, r: 32, notch: 1.4, lotus: null, bud: null },
+      { nx: 0.84, ny: 0.79, r: 47, notch: 2.75, lotus: 'rose', bud: null },
+      { nx: 0.75, ny: 0.86, r: 33, notch: 4.3, lotus: null, bud: 'rose' },
+      { nx: 0.91, ny: 0.71, r: 30, notch: 0.2, lotus: null, bud: null },
     ];
 
-    const padCount = viewW < 680 ? 7 : anchors.length;
+    // Satellite baby lily pads (r ~ 2.2-4.5 cells) clustered near outer pads
+    const babyAnchors = [
+      { nx: 0.05, ny: 0.24, rCells: 3.2, notch: 1.1, hasNotch: true, bud: null },
+      { nx: 0.23, ny: 0.16, rCells: 2.6, notch: 4.0, hasNotch: false, bud: null },
+      { nx: 0.74, ny: 0.22, rCells: 3.4, notch: 2.8, hasNotch: true, bud: 'cream' },
+      { nx: 0.94, ny: 0.24, rCells: 2.5, notch: 0.5, hasNotch: false, bud: null },
+      { nx: 0.07, ny: 0.74, rCells: 3.5, notch: -0.3, hasNotch: true, bud: null },
+      { nx: 0.29, ny: 0.90, rCells: 2.7, notch: 2.2, hasNotch: false, bud: null },
+      { nx: 0.89, ny: 0.88, rCells: 3.1, notch: 3.5, hasNotch: true, bud: null },
+      { nx: 0.70, ny: 0.81, rCells: 2.5, notch: 5.1, hasNotch: false, bud: null },
+    ];
+
+    const matureCount = viewW < 680 ? 7 : matureAnchors.length;
+    const babyCount = viewW < 680 ? 4 : babyAnchors.length;
     state.pads = [];
-    for (let i = 0; i < padCount; i += 1) {
-      const a = anchors[i];
+
+    for (let i = 0; i < matureCount; i += 1) {
+      const a = matureAnchors[i];
       state.pads.push({
         baseX: a.nx * viewW,
         baseY: a.ny * viewH,
@@ -1240,89 +1552,301 @@
         r: a.r * scale,
         baseNotch: a.notch,
         notchAngle: a.notch,
+        hasNotch: true,
+        isBaby: false,
         phase: i * 1.45,
         lotus: a.lotus,
+        bud: a.bud,
       });
+    }
+
+    for (let i = 0; i < babyCount; i += 1) {
+      const b = babyAnchors[i];
+      state.pads.push({
+        baseX: b.nx * viewW,
+        baseY: b.ny * viewH,
+        x: b.nx * viewW,
+        y: b.ny * viewH,
+        r: b.rCells * cellW * clamp(scale, 0.85, 1.2),
+        baseNotch: b.notch,
+        notchAngle: b.notch,
+        hasNotch: b.hasNotch,
+        isBaby: true,
+        phase: (i + 12) * 1.37,
+        lotus: null,
+        bud: b.bud,
+      });
+    }
+  }
+
+  function initDuckweed() {
+    const { viewW, viewH } = grid;
+    const scale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.75, 1.25);
+    const pockets = [
+      { nx: 0.14, ny: 0.25 },
+      { nx: 0.83, ny: 0.17 },
+      { nx: 0.18, ny: 0.84 },
+      { nx: 0.81, ny: 0.83 },
+      { nx: 0.06, ny: 0.36 },
+      { nx: 0.92, ny: 0.65 },
+    ];
+    const glyphs = [G['.'], G[':'], G['o']];
+    const colors = [C.DUCK_0, C.DUCK_1, C.DUCK_2];
+
+    state.duckweed = [];
+    const pocketCount = viewW < 680 ? 4 : pockets.length;
+    for (let p = 0; p < pocketCount; p += 1) {
+      const cx = pockets[p].nx * viewW;
+      const cy = pockets[p].ny * viewH;
+      const specks = 11 + (p % 5);
+      for (let s = 0; s < specks; s += 1) {
+        const sid = p * 53 + s * 17;
+        const ang = hash2D(sid, 1) * Math.PI * 2;
+        const dist = (10 + hash2D(sid, 2) * 34) * scale;
+        state.duckweed.push({
+          baseX: cx + Math.cos(ang) * dist,
+          baseY: cy + Math.sin(ang) * dist,
+          phase: hash2D(sid, 3) * Math.PI * 2,
+          glyph: glyphs[Math.floor(hash2D(sid, 4) * glyphs.length)],
+          color: colors[Math.floor(hash2D(sid, 5) * colors.length)],
+        });
+      }
+    }
+  }
+
+  function drawDuckweed() {
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    const t = state.time;
+    for (let i = 0; i < state.duckweed.length; i += 1) {
+      const d = state.duckweed[i];
+      const wx = d.baseX + Math.sin(t * 0.42 + d.phase) * 2.2;
+      const wy = d.baseY + Math.cos(t * 0.35 + d.phase * 1.4) * 1.8;
+      const c = Math.floor((wx - offsetX) / cellW);
+      const r = Math.floor((wy - offsetY) / cellH);
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const idx = r * cols + c;
+      glyphIdx[idx] = d.glyph;
+      colorIdx[idx] = d.color;
+    }
+  }
+
+  function initDriftingPetals() {
+    const { viewW, viewH } = grid;
+    const specs = [
+      { nx: 0.24, ny: 0.34, color: C.PETAL_ROSE, vx: 8.5, vy: 3.6 },
+      { nx: 0.68, ny: 0.62, color: C.PETAL_CREAM, vx: 7.2, vy: 4.1 },
+      { nx: 0.45, ny: 0.22, color: C.PETAL_ROSE, vx: 9.4, vy: 2.9 },
+    ];
+    state.petals = specs.map((sp, idx) => ({
+      x: sp.nx * viewW,
+      y: sp.ny * viewH,
+      vx: sp.vx,
+      vy: sp.vy,
+      color: sp.color,
+      phase: idx * 2.15,
+    }));
+  }
+
+  function updateDriftingPetals(dt) {
+    const { viewW, viewH } = grid;
+    const t = state.time;
+    const pad = 16;
+    for (let i = 0; i < state.petals.length; i += 1) {
+      const pt = state.petals[i];
+      pt.x += (pt.vx + Math.sin(t * 0.45 + pt.phase) * 2.4) * dt;
+      pt.y += (pt.vy + Math.cos(t * 0.38 + pt.phase * 1.2) * 2.0) * dt;
+      if (pt.x > viewW + pad) pt.x = -pad;
+      if (pt.x < -pad) pt.x = viewW + pad;
+      if (pt.y > viewH + pad) pt.y = -pad;
+      if (pt.y < -pad) pt.y = viewH + pad;
+    }
+  }
+
+  function drawDriftingPetals() {
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    const petalChars = [G[','], G['*'], G['.']];
+    const t = state.time;
+    for (let i = 0; i < state.petals.length; i += 1) {
+      const pt = state.petals[i];
+      const c = Math.floor((pt.x - offsetX) / cellW);
+      const r = Math.floor((pt.y - offsetY) / cellH);
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const idx = r * cols + c;
+      const chSlot = Math.floor((t * 0.55 + pt.phase) % petalChars.length);
+      glyphIdx[idx] = petalChars[Math.abs(chSlot)];
+      colorIdx[idx] = pt.color;
+    }
+  }
+
+  // --- Layer 10: Subtle Overhanging Corner Reeds (Topmost Layer) ---
+
+  function initCornerReeds() {
+    const { viewW, viewH } = grid;
+    const scale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.72, 1.25);
+
+    // Opposite corners only: top-left & bottom-right
+    state.reeds = [
+      // Top-left corner blades arching softly down-right
+      {
+        x0: 0, y0: 0,
+        cx: 42 * scale, cy: 18 * scale,
+        x1: 96 * scale, y1: 58 * scale,
+        phase: 0.4, sway: 5.5 * scale,
+      },
+      {
+        x0: 14 * scale, y0: 0,
+        cx: 36 * scale, cy: 40 * scale,
+        x1: 72 * scale, y1: 92 * scale,
+        phase: 1.7, sway: 6.2 * scale,
+      },
+      {
+        x0: 0, y0: 22 * scale,
+        cx: 26 * scale, cy: 56 * scale,
+        x1: 48 * scale, y1: 108 * scale,
+        phase: 2.9, sway: 4.8 * scale,
+      },
+      // Bottom-right corner blades arching softly up-left
+      {
+        x0: viewW, y0: viewH,
+        cx: viewW - 44 * scale, cy: viewH - 22 * scale,
+        x1: viewW - 102 * scale, y1: viewH - 64 * scale,
+        phase: 1.1, sway: 5.8 * scale,
+      },
+      {
+        x0: viewW - 18 * scale, y0: viewH,
+        cx: viewW - 42 * scale, cy: viewH - 44 * scale,
+        x1: viewW - 76 * scale, y1: viewH - 98 * scale,
+        phase: 2.4, sway: 6.4 * scale,
+      },
+      {
+        x0: viewW, y0: viewH - 24 * scale,
+        cx: viewW - 28 * scale, cy: viewH - 58 * scale,
+        x1: viewW - 52 * scale, y1: viewH - 112 * scale,
+        phase: 3.7, sway: 5.0 * scale,
+      },
+    ];
+  }
+
+  function drawCornerReeds() {
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    const t = state.time;
+
+    for (let i = 0; i < state.reeds.length; i += 1) {
+      const rd = state.reeds[i];
+      const breeze = Math.sin(t * 0.65 + rd.phase) * rd.sway;
+      const tipX = rd.x1 + breeze;
+      const tipY = rd.y1 - breeze * 0.45;
+      const steps = 18;
+
+      let prevX = rd.x0;
+      let prevY = rd.y0;
+      for (let s = 1; s <= steps; s += 1) {
+        const u = s / steps;
+        const inv = 1 - u;
+        const wx = inv * inv * rd.x0 + 2 * inv * u * rd.cx + u * u * tipX;
+        const wy = inv * inv * rd.y0 + 2 * inv * u * rd.cy + u * u * tipY;
+        const ddx = wx - prevX;
+        const ddy = wy - prevY;
+        prevX = wx;
+        prevY = wy;
+
+        const c = Math.floor((wx - offsetX) / cellW);
+        const r = Math.floor((wy - offsetY) / cellH);
+        if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+
+        const idx = r * cols + c;
+        let g;
+        if (u > 0.88) {
+          g = G[','];
+        } else if (Math.abs(ddy) > Math.abs(ddx) * 2.1) {
+          g = G['|'];
+        } else {
+          g = ddx * ddy >= 0 ? G['\\'] : G['/'];
+        }
+        glyphIdx[idx] = g;
+        colorIdx[idx] = u < 0.34 ? C.REED_0 : u < 0.72 ? C.REED_1 : C.REED_2;
+      }
     }
   }
 
   function updateLilyPads() {
     for (let i = 0; i < state.pads.length; i += 1) {
       const p = state.pads[i];
-      p.x = p.baseX + Math.sin(state.time * 0.52 + p.phase) * 3.8;
-      p.y = p.baseY + Math.cos(state.time * 0.41 + p.phase * 1.3) * 3.0;
+      const amp = p.isBaby ? 2.4 : 3.8;
+      p.x = p.baseX + Math.sin(state.time * 0.52 + p.phase) * amp;
+      p.y = p.baseY + Math.cos(state.time * 0.41 + p.phase * 1.3) * (amp * 0.78);
       p.notchAngle = p.baseNotch + Math.sin(state.time * 0.29 + p.phase) * 0.08;
     }
   }
 
+  function drawLotusBud(pad) {
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
+    const bx = pad.x - Math.cos(pad.notchAngle) * (pad.r * 0.14);
+    const by = pad.y - Math.sin(pad.notchAngle) * (pad.r * 0.14);
+    const isRose = pad.bud === 'rose';
+    const cTip = isRose ? C.ROSE_2 : C.CREAM_2;
+    const cMid = isRose ? C.ROSE_1 : C.CREAM_1;
+    const cBase = isRose ? C.ROSE_0 : C.CREAM_0;
+
+    const offsets = [
+      { dc: 0, dr: 0, g: G['*'], c: cTip },
+      { dc: -1, dr: 0, g: G['o'], c: cMid },
+      { dc: 1, dr: 0, g: G['o'], c: cMid },
+      { dc: 0, dr: -1, g: G['+'], c: cTip },
+      { dc: 0, dr: 1, g: G['+'], c: cBase },
+    ];
+    const centerC = Math.round((bx - offsetX) / cellW - 0.5);
+    const centerR = Math.round((by - offsetY) / cellH - 0.5);
+
+    for (let i = 0; i < offsets.length; i += 1) {
+      const o = offsets[i];
+      const c = centerC + o.dc;
+      const r = centerR + o.dr;
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const idx = r * cols + c;
+      glyphIdx[idx] = o.g;
+      colorIdx[idx] = o.c;
+    }
+  }
+
   function drawLilyPadsAndLotus() {
-    const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
+    const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
     const padChars = [G['.'], G[':'], G['+'], G['*'], G['%'], G['#'], G['@']];
 
     for (let i = 0; i < state.pads.length; i += 1) {
       const p = state.pads[i];
       const padR = p.r;
-      const shX = p.x + 6;
-      const shY = p.y + 8;
-
-      // Soft floating shadow beneath pad
-      const sMinC = Math.max(0, Math.floor((shX - padR) / cellW));
-      const sMaxC = Math.min(cols - 1, Math.ceil((shX + padR) / cellW));
-      const sMinR = Math.max(0, Math.floor((shY - padR) / cellH));
-      const sMaxR = Math.min(rows - 1, Math.ceil((shY + padR) / cellH));
-
-      for (let r = sMinR; r <= sMaxR; r += 1) {
-        const wy = r * cellH + cellH * 0.5;
-        const rowOffset = r * cols;
-        for (let c = sMinC; c <= sMaxC; c += 1) {
-          const wx = c * cellW + cellW * 0.5;
-          const dx = wx - shX;
-          const dy = wy - shY;
-          const d = Math.hypot(dx, dy);
-          if (d <= padR) {
-            const ang = Math.atan2(dy, dx);
-            if (Math.abs(wrapAngle(ang - p.notchAngle)) < 0.3) continue;
-            const idx = rowOffset + c;
-            if (colorIdx[idx] === 0) {
-              glyphIdx[idx] = G['.'];
-              colorIdx[idx] = C.SHADOW_WATER;
-            } else {
-              colorIdx[idx] = C.PAD_SHADOW;
-            }
-          }
-        }
-      }
 
       // Solid densely dithered pad blade with crisp V-notch, veins & bright rim
-      const minC = Math.max(0, Math.floor((p.x - padR - cellW) / cellW));
-      const maxC = Math.min(cols - 1, Math.ceil((p.x + padR + cellW) / cellW));
-      const minR = Math.max(0, Math.floor((p.y - padR - cellH) / cellH));
-      const maxR = Math.min(rows - 1, Math.ceil((p.y + padR + cellH) / cellH));
+      const minC = Math.max(0, Math.floor((p.x - padR - cellW - offsetX) / cellW));
+      const maxC = Math.min(cols - 1, Math.ceil((p.x + padR + cellW - offsetX) / cellW));
+      const minR = Math.max(0, Math.floor((p.y - padR - cellH - offsetY) / cellH));
+      const maxR = Math.min(rows - 1, Math.ceil((p.y + padR + cellH - offsetY) / cellH));
 
       for (let r = minR; r <= maxR; r += 1) {
-        const wy = r * cellH + cellH * 0.5;
+        const wy = offsetY + (r + 0.5) * cellH;
         const dy = wy - p.y;
         const rowOffset = r * cols;
         for (let c = minC; c <= maxC; c += 1) {
-          const wx = c * cellW + cellW * 0.5;
+          const wx = offsetX + (c + 0.5) * cellW;
           const dx = wx - p.x;
           const d = Math.hypot(dx, dy);
           const ang = Math.atan2(dy, dx);
-          const wobble = Math.sin(ang * 6 + p.phase) * 1.6;
+          const wobble = Math.sin(ang * 6 + p.phase) * (p.isBaby ? 0.8 : 1.6);
           const edgeR = padR + wobble;
           if (d > edgeR) continue;
 
           const relAng = Math.abs(wrapAngle(ang - p.notchAngle));
-          if (relAng < 0.31 && d > edgeR * 0.11) continue;
+          if (p.hasNotch && relAng < (p.isBaby ? 0.25 : 0.31) && d > edgeR * 0.11) continue;
 
           const normR = d / edgeR;
           const idx = rowOffset + c;
           const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
 
           const spokePhase = Math.abs(Math.sin((ang - p.notchAngle) * 4.5));
-          const isVein = spokePhase < 0.085 && normR > 0.14 && normR < 0.9;
-          const isNotchEdge = relAng < 0.39 && d > edgeR * 0.14;
-          const isRim = normR > 0.87;
+          const isVein = !p.isBaby && spokePhase < 0.085 && normR > 0.14 && normR < 0.9;
+          const isNotchEdge = p.hasNotch && relAng < (p.isBaby ? 0.32 : 0.39) && d > edgeR * 0.14;
+          const isRim = normR > (p.isBaby ? 0.82 : 0.87);
           const topLeftBias = (-dx - dy) / (edgeR * 1.414);
 
           if (isNotchEdge) {
@@ -1360,6 +1884,8 @@
 
       if (p.lotus) {
         drawLotusBlossom(p);
+      } else if (p.bud) {
+        drawLotusBud(p);
       }
     }
   }
@@ -1500,29 +2026,41 @@
       bucketNext,
     } = grid;
 
-    // 1. Submerged river stones (deep pond floor)
+    // 1. Deep-basin radial-dimmed submerged stones (cached buffer)
     glyphIdx.set(stoneGlyph);
     colorIdx.set(stoneColor);
 
-    // 2. Ambient water currents & glints (empty water cells only)
+    // 2. Submerged swaying pondweed (edge beds — under koi)
+    drawPondweed();
+
+    // 3. Subtle ambient water currents & deep-basin shimmer
     drawWaterCurrents(state.time);
 
-    // 3. All koi floor shadows (Pass 1)
+    // 4. Soft lily pad underwater shadows + koi floor shadows
+    drawPadShadows();
     drawKoiShadows();
 
-    // 4. All koi pectoral/pelvic fans & forked tails (Pass 2)
+    // 5. Subtle koi kick wakes
+    drawWakeParticles();
+
+    // 6. All koi fins & forked tails
     drawAllKoiFins();
 
-    // 5. All solid koi bodies via per-cell rasterizer (Pass 3)
+    // 7. All solid per-cell rasterized koi bodies (zero bleed-through)
     drawKoiBodies();
 
-    // 6. Delicate concentric ripples
+    // 8. Concentric click & raindrop ripples
     drawRipples();
 
-    // 7. Floating lily pads & multi-petal lotus blossoms (top layer)
+    // 9. Surface flora: duckweed, baby/mature pads, buds, lotuses & drifting petals
+    drawDuckweed();
     drawLilyPadsAndLotus();
+    drawDriftingPetals();
 
-    // 8. Intro expanding droplet reveal
+    // 10. Subtle overhanging corner reed blades
+    drawCornerReeds();
+
+    // 11. Intro expanding droplet reveal
     applyIntroDropletReveal();
 
     if (atlasReady) {
@@ -1666,7 +2204,13 @@
     grid.bucketNext = new Int32Array(total);
 
     buildStoneFloor();
+    initPondweed();
     initLilyPads();
+    initDuckweed();
+    initCornerReeds();
+    if (isInitial || state.petals.length === 0) {
+      initDriftingPetals();
+    }
 
     if (isInitial || state.koi.length === 0) {
       initKoiFlock();
@@ -1679,6 +2223,11 @@
         k.y = clamp(k.y * sy, 24, Math.max(30, viewH - 24));
         resetKoiSpine(k);
       }
+      for (let i = 0; i < state.petals.length; i += 1) {
+        state.petals[i].x = clamp(state.petals[i].x * sx, 0, viewW);
+        state.petals[i].y = clamp(state.petals[i].y * sy, 0, viewH);
+      }
+      state.wakes.length = 0;
     }
   }
 
@@ -1696,8 +2245,10 @@
     state.time += dt;
     state.introTime = Math.min(INTRO_DURATION, state.introTime + dt);
     updateKoi(dt);
+    updateWakeParticles(dt);
     updateRipples(dt);
     updateLilyPads();
+    updateDriftingPetals(dt);
   }
 
   function tick(ts) {
