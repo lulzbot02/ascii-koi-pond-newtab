@@ -11,15 +11,16 @@
   const FONT_SIZE = 10;
   const STORAGE_KEYS = {
     shortcuts: 'koipond_shortcuts',
+    shortcutsMigrated: 'koipond_shortcuts_v2',
     clock12h: 'koipond_clock_12h',
     hudHidden: 'koipond_hud_hidden',
   };
 
   const DEFAULT_SHORTCUTS = [
     { name: 'github', url: 'https://github.com' },
-    { name: 'youtube', url: 'https://www.youtube.com' },
+    { name: 'youtube', url: 'https://youtube.com' },
     { name: 'gmail', url: 'https://mail.google.com' },
-    { name: 'reddit', url: 'https://www.reddit.com' },
+    { name: 'gemini', url: 'https://gemini.google.com' },
   ];
 
   // High-contrast terminal palette
@@ -50,29 +51,31 @@
     '#1c1e22', // 23: sumi charcoal dark
     '#2b2e33', // 24: sumi charcoal mid
     '#434850', // 25: sumi charcoal dorsal
-    '#6a767d', // 26: feathered pearl fin outer
-    '#9aa6ad', // 27: feathered pearl fin inner
-    '#7d7354', // 28: feathered gold fin outer
-    '#b8a97a', // 29: feathered gold fin inner
-    '#121518', // 30: koi eye
-    '#3a4c54', // 31: ripple fading
-    '#75919c', // 32: ripple mid
-    '#c5d8e0', // 33: ripple crest
-    '#e8f3f7', // 34: intro droplet glow peak
-    '#1b2b16', // 35: lily pad deep shadow
-    '#2f4725', // 36: lily pad dark / veins
-    '#4e6e38', // 37: lily pad mossy mid
-    '#789950', // 38: lily pad sage
-    '#a6c46c', // 39: lily pad sunlit
-    '#cbe08d', // 40: lily pad chartreuse highlight
-    '#9e526b', // 41: lotus rose outer
-    '#d6839d', // 42: lotus rose mid
-    '#f5bfd0', // 43: lotus rose inner
-    '#ffe3ec', // 44: lotus rose highlight
-    '#a8a28e', // 45: lotus cream outer
-    '#dcd7c5', // 46: lotus cream mid
-    '#f7f4e8', // 47: lotus cream inner
-    '#f5d76e', // 48: lotus golden stamen
+    '#6f7d85', // 26: feathered pearl fin outer
+    '#95a3ab', // 27: feathered pearl fin mid
+    '#bcc7ce', // 28: feathered pearl fin base highlight
+    '#7d7354', // 29: feathered gold fin outer
+    '#b8a97a', // 30: feathered gold fin mid
+    '#d8cb9e', // 31: feathered gold fin base highlight
+    '#121518', // 32: koi eye
+    '#3a4c54', // 33: ripple fading
+    '#75919c', // 34: ripple mid
+    '#c5d8e0', // 35: ripple crest
+    '#e8f3f7', // 36: intro droplet glow peak
+    '#1b2b16', // 37: lily pad deep shadow
+    '#2f4725', // 38: lily pad dark / veins
+    '#4e6e38', // 39: lily pad mossy mid
+    '#789950', // 40: lily pad sage
+    '#a6c46c', // 41: lily pad sunlit
+    '#cbe08d', // 42: lily pad chartreuse highlight
+    '#9e526b', // 43: lotus rose outer
+    '#d6839d', // 44: lotus rose mid
+    '#f5bfd0', // 45: lotus rose inner
+    '#ffe3ec', // 46: lotus rose highlight
+    '#a8a28e', // 47: lotus cream outer
+    '#dcd7c5', // 48: lotus cream mid
+    '#f7f4e8', // 49: lotus cream inner
+    '#f5d76e', // 50: lotus golden stamen
   ];
 
   const C = {
@@ -104,27 +107,29 @@
     SUMI_2: 25,
     FIN_PEARL_0: 26,
     FIN_PEARL_1: 27,
-    FIN_GOLD_0: 28,
-    FIN_GOLD_1: 29,
-    EYE: 30,
-    RIPPLE_0: 31,
-    RIPPLE_1: 32,
-    RIPPLE_2: 33,
-    DROPLET_PEAK: 34,
-    PAD_SHADOW: 35,
-    PAD_0: 36,
-    PAD_1: 37,
-    PAD_2: 38,
-    PAD_3: 39,
-    PAD_4: 40,
-    ROSE_0: 41,
-    ROSE_1: 42,
-    ROSE_2: 43,
-    ROSE_3: 44,
-    CREAM_0: 45,
-    CREAM_1: 46,
-    CREAM_2: 47,
-    STAMEN: 48,
+    FIN_PEARL_2: 28,
+    FIN_GOLD_0: 29,
+    FIN_GOLD_1: 30,
+    FIN_GOLD_2: 31,
+    EYE: 32,
+    RIPPLE_0: 33,
+    RIPPLE_1: 34,
+    RIPPLE_2: 35,
+    DROPLET_PEAK: 36,
+    PAD_SHADOW: 37,
+    PAD_0: 38,
+    PAD_1: 39,
+    PAD_2: 40,
+    PAD_3: 41,
+    PAD_4: 42,
+    ROSE_0: 43,
+    ROSE_1: 44,
+    ROSE_2: 45,
+    ROSE_3: 46,
+    CREAM_0: 47,
+    CREAM_1: 48,
+    CREAM_2: 49,
+    STAMEN: 50,
   };
 
   // Delicate, high-density terminal glyph ramp (no clunky brackets/sticks)
@@ -168,8 +173,15 @@
     viewW: 1280,
     viewH: 720,
     dpr: 1,
+    scaleX: 1,
+    scaleY: 1,
     cellW: CELL_W,
     cellH: CELL_H,
+    aspect: CELL_H / CELL_W,
+    offsetX: 0,
+    offsetY: 0,
+    offsetXDev: 0,
+    offsetYDev: 0,
     sprW: CELL_W,
     sprH: CELL_H,
     cols: 214,
@@ -244,7 +256,7 @@
     atlasCtx.textBaseline = 'middle';
 
     const cxOff = sprW * 0.5;
-    const cyOff = sprH * 0.52;
+    const cyOff = sprH * 0.5;
 
     for (let c = 1; c < PALETTE.length; c += 1) {
       atlasCtx.fillStyle = PALETTE[c];
@@ -433,7 +445,7 @@
     const scale = 0.9 + hash2D(index, 12) * 0.26;
     const bodyLen = 142 * scale;
     const segLen = bodyLen / (SPINE_COUNT - 1);
-    const maxHalfWidth = 17.5 * scale;
+    const maxHalfWidth = 19.5 * scale;
     const baseSpeed = 46 + hash2D(index, 13) * 14;
 
     const history = [];
@@ -652,13 +664,14 @@
 
   function koiHalfWidthAt(u, maxHalfW) {
     if (u < 0.16) {
-      return maxHalfW * (0.28 + 0.72 * Math.pow(Math.sin((u / 0.16) * (Math.PI * 0.5)), 0.72));
+      return maxHalfW * (0.36 + 0.64 * Math.pow(Math.sin((u / 0.16) * (Math.PI * 0.5)), 0.62));
     }
     if (u < 0.34) {
-      return maxHalfW * (1.0 - 0.08 * ((u - 0.16) / 0.18));
+      const shoulderT = (u - 0.16) / 0.18;
+      return maxHalfW * (1.0 + 0.06 * Math.sin(shoulderT * Math.PI) - 0.06 * shoulderT);
     }
     const tailT = (u - 0.34) / 0.66;
-    return maxHalfW * (0.82 * Math.pow(1 - tailT, 1.32) + 0.1);
+    return maxHalfW * (0.85 * Math.pow(1 - tailT, 1.38) + 0.09);
   }
 
   function projectToSpine(spine, wx, wy) {
@@ -795,7 +808,7 @@
     }
   }
 
-  function paintFeatheredFan(ax, ay, centerAngle, halfSpread, minR, maxR, finInner, finOuter, waveBias) {
+  function paintFeatheredFan(ax, ay, centerAngle, halfSpread, minR, maxR, finBright, finMid, finOuter, waveBias) {
     const { cols, rows, cellW, cellH, glyphIdx, colorIdx } = grid;
     const minC = Math.max(0, Math.floor((ax - maxR - cellW) / cellW));
     const maxC = Math.min(cols - 1, Math.ceil((ax + maxR + cellW) / cellW));
@@ -816,29 +829,31 @@
         const rNorm = (dist - minR) / Math.max(1, maxR - minR);
         const targetAngle = centerAngle + waveBias * rNorm * rNorm;
         const relAng = Math.abs(wrapAngle(Math.atan2(dy, dx) - targetAngle));
-        const maxLocalSpread = halfSpread * (0.45 + 0.55 * rNorm);
+        const maxLocalSpread = halfSpread * (0.48 + 0.52 * rNorm);
         if (relAng > maxLocalSpread) continue;
 
         const aNorm = relAng / Math.max(0.05, maxLocalSpread);
-        const edgeLimit = 1.0 - 0.24 * aNorm * aNorm;
+        const edgeLimit = 1.0 - 0.22 * aNorm * aNorm;
         if (rNorm > edgeLimit) continue;
 
         const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
         const rayRib = 0.88 + 0.12 * Math.cos(relAng * 16.0);
-        const density = clamp((1.0 - rNorm * 0.72) * (1.0 - 0.5 * aNorm * aNorm) * rayRib, 0, 1);
+        const density = clamp((1.0 - rNorm * 0.6) * (1.0 - 0.44 * aNorm * aNorm) * rayRib, 0, 1);
+        const cutoff = rNorm < 0.55 ? 0.18 : 0.25;
 
-        if (density + (bayer - 0.5) * 0.34 < 0.26) continue;
+        if (density + (bayer - 0.5) * 0.3 < cutoff) continue;
 
         const idx = rowOffset + c;
-        const gIdx = Math.min(finChars.length - 1, Math.floor(clamp(density + (bayer - 0.5) * 0.25, 0, 0.99) * finChars.length));
+        const gIdx = Math.min(finChars.length - 1, Math.floor(clamp(density + (bayer - 0.5) * 0.22, 0, 0.99) * finChars.length));
         glyphIdx[idx] = finChars[gIdx];
-        colorIdx[idx] = density > 0.54 ? finInner : finOuter;
+        colorIdx[idx] = density > 0.64 ? finBright : density > 0.36 ? finMid : finOuter;
       }
     }
   }
 
   function drawKoiFins(k) {
-    const finInner = k.variety === 'yamabuki' ? C.FIN_GOLD_1 : C.FIN_PEARL_1;
+    const finBright = k.variety === 'yamabuki' ? C.FIN_GOLD_2 : C.FIN_PEARL_2;
+    const finMid = k.variety === 'yamabuki' ? C.FIN_GOLD_1 : C.FIN_PEARL_1;
     const finOuter = k.variety === 'yamabuki' ? C.FIN_GOLD_0 : C.FIN_PEARL_0;
 
     // Paired wide feathered pectoral fans at shoulder (segment 6)
@@ -846,22 +861,22 @@
     const pHeading = Math.atan2(pAnchor.ty, pAnchor.tx);
     const pSweep = Math.sin(k.swimPhase - 0.75) * 0.22;
     const pRootOff = koiHalfWidthAt(6 / (SPINE_COUNT - 1), k.maxHalfWidth) * 0.45;
-    const pLen = 28 * k.scale;
+    const pLen = 30 * k.scale;
 
     for (let side = -1; side <= 1; side += 2) {
       const fanAngle = pHeading + side * (Math.PI * 0.62 + pSweep * side);
       const rootX = pAnchor.x + Math.cos(pHeading + side * Math.PI * 0.5) * pRootOff;
       const rootY = pAnchor.y + Math.sin(pHeading + side * Math.PI * 0.5) * pRootOff;
-      paintFeatheredFan(rootX, rootY, fanAngle, 0.46, 2, pLen, finInner, finOuter, -side * 0.16);
+      paintFeatheredFan(rootX, rootY, fanAngle, 0.48, 2, pLen, finBright, finMid, finOuter, -side * 0.16);
     }
 
     // Subtle feathered pelvic fins at segment 15
     const vAnchor = k.spine[15];
     const vHeading = Math.atan2(vAnchor.ty, vAnchor.tx);
-    const vLen = 15 * k.scale;
+    const vLen = 16 * k.scale;
     for (let side = -1; side <= 1; side += 2) {
       const vAng = vHeading + side * (Math.PI * 0.72 + pSweep * 0.4 * side);
-      paintFeatheredFan(vAnchor.x, vAnchor.y, vAng, 0.34, 2, vLen, finInner, finOuter, -side * 0.1);
+      paintFeatheredFan(vAnchor.x, vAnchor.y, vAng, 0.36, 2, vLen, finBright, finMid, finOuter, -side * 0.1);
     }
 
     // Flowing forked caudal tail fin behind segment 31
@@ -870,7 +885,7 @@
     const beat = Math.abs(Math.cos(k.swimPhase - (SPINE_COUNT - 1) * 0.24));
     const tailWave = Math.sin(k.swimPhase - (SPINE_COUNT - 1) * 0.24) * 0.18;
     const lobeSpread = 0.28 + 0.22 * beat;
-    const lobeLen = 35 * k.scale;
+    const lobeLen = 37 * k.scale;
 
     for (let side = -1; side <= 1; side += 2) {
       const lobeAngle = tailBackAngle + side * lobeSpread;
@@ -878,10 +893,11 @@
         tailPt.x,
         tailPt.y,
         lobeAngle,
-        0.24,
+        0.25,
         2,
         lobeLen,
-        finInner,
+        finBright,
+        finMid,
         finOuter,
         tailWave + side * 0.1
       );
@@ -968,10 +984,14 @@
 
   // --- Layer 4: Delicate Concentric Ripples (Raindrops + Clicks) ---
 
-  function spawnRipple(x, y, maxR, duration, interactive) {
+  function spawnRipple(x, y, maxR, duration, interactive, gx, gy) {
+    const cellGx = typeof gx === 'number' ? gx : (x - grid.offsetX) / grid.cellW - 0.5;
+    const cellGy = typeof gy === 'number' ? gy : (y - grid.offsetY) / grid.cellH - 0.5;
     state.ripples.push({
       x,
       y,
+      gx: cellGx,
+      gy: cellGy,
       age: 0,
       maxR: maxR || 95 + Math.random() * 55,
       duration: duration || 2.1 + Math.random() * 0.8,
@@ -1021,19 +1041,18 @@
       for (let rIdx = 0; rIdx < rings.length; rIdx += 1) {
         const ringR = rings[rIdx];
         const ringFade = rIdx === 0 ? fade : rIdx === 1 ? fade * 0.68 : fade * 0.45;
-        const reach = ringR + bandWidth * 2;
-        const minC = Math.max(0, Math.floor((rp.x - reach) / cellW));
-        const maxC = Math.min(cols - 1, Math.ceil((rp.x + reach) / cellW));
-        const minR = Math.max(0, Math.floor((rp.y - reach) / cellH));
-        const maxR = Math.min(rows - 1, Math.ceil((rp.y + reach) / cellH));
+        const reachCols = (ringR + bandWidth * 2) / cellW;
+        const reachRows = (ringR + bandWidth * 2) / cellH;
+        const minC = Math.max(0, Math.floor(rp.gx - reachCols));
+        const maxC = Math.min(cols - 1, Math.ceil(rp.gx + reachCols));
+        const minR = Math.max(0, Math.floor(rp.gy - reachRows));
+        const maxR = Math.min(rows - 1, Math.ceil(rp.gy + reachRows));
 
         for (let r = minR; r <= maxR; r += 1) {
-          const wy = r * cellH + cellH * 0.5;
-          const dy = wy - rp.y;
+          const dy = (r - rp.gy) * cellH;
           const rowOffset = r * cols;
           for (let c = minC; c <= maxC; c += 1) {
-            const wx = c * cellW + cellW * 0.5;
-            const dx = wx - rp.x;
+            const dx = (c - rp.gx) * cellW;
             const d = Math.hypot(dx, dy);
             const delta = Math.abs(d - ringR);
             if (delta > bandWidth) continue;
@@ -1042,7 +1061,7 @@
             const crest =
               Math.sin(ang * 5 + rp.seed + age * 2.2) +
               0.55 * Math.cos(ang * 9 - rp.seed * 1.7);
-            if (crest < -0.52 + age * 0.68) continue;
+            if (crest < -1.65 + age * 1.95) continue;
 
             const intensity = ringFade * (1 - delta / bandWidth);
             if (intensity < 0.08) continue;
@@ -1393,8 +1412,10 @@
       ctx.fillStyle = PALETTE[0];
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      const offX = grid.offsetXDev;
+      const offY = grid.offsetYDev;
       for (let r = 0; r < rows; r += 1) {
-        const dy = r * sprH;
+        const dy = offY + r * sprH;
         const rowOffset = r * cols;
         for (let c = 0; c < cols; c += 1) {
           const idx = rowOffset + c;
@@ -1407,7 +1428,7 @@
             colId * sprH,
             sprW,
             sprH,
-            c * sprW,
+            offX + c * sprW,
             dy,
             sprW,
             sprH
@@ -1418,7 +1439,7 @@
     }
 
     // Color-bucketed text fallback
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(grid.scaleX, 0, 0, grid.scaleY, 0, 0);
     ctx.fillStyle = PALETTE[0];
     ctx.fillRect(0, 0, viewW, viewH);
 
@@ -1433,8 +1454,8 @@
     }
 
     ctx.font = font;
-    ctx.textBaseline = 'top';
-    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
 
     for (let c = 1; c < PALETTE.length; c += 1) {
       let idx = bucketHead[c];
@@ -1443,35 +1464,80 @@
       while (idx !== -1) {
         const row = (idx / cols) | 0;
         const col = idx - row * cols;
-        ctx.fillText(GLYPHS[glyphIdx[idx]], col * cellW, row * cellH);
+        ctx.fillText(
+          GLYPHS[glyphIdx[idx]],
+          grid.offsetX + (col + 0.5) * cellW,
+          grid.offsetY + (row + 0.5) * cellH
+        );
         idx = bucketNext[idx];
       }
     }
   }
 
-  // --- Canvas Sizing & Debounced Resize ---
+  // --- Pointer Projection & Canvas Sizing ---
+
+  function pointerToPondPoint(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const cssX = clientX - rect.left;
+    const cssY = clientY - rect.top;
+    const liveScaleX = rect.width > 0 ? canvas.width / rect.width : grid.scaleX;
+    const liveScaleY = rect.height > 0 ? canvas.height / rect.height : grid.scaleY;
+
+    const gx = grid.atlasReady
+      ? (cssX * liveScaleX - grid.offsetXDev) / grid.sprW - 0.5
+      : (cssX - grid.offsetX) / grid.cellW - 0.5;
+    const gy = grid.atlasReady
+      ? (cssY * liveScaleY - grid.offsetYDev) / grid.sprH - 0.5
+      : (cssY - grid.offsetY) / grid.cellH - 0.5;
+
+    return {
+      gx,
+      gy,
+      x: grid.offsetX + (gx + 0.5) * grid.cellW,
+      y: grid.offsetY + (gy + 0.5) * grid.cellH,
+    };
+  }
 
   function rebuildGrid(isInitial) {
-    const viewW = Math.max(320, window.innerWidth || 1280);
-    const viewH = Math.max(240, window.innerHeight || 720);
+    const rect = typeof canvas.getBoundingClientRect === 'function' ? canvas.getBoundingClientRect() : null;
+    const viewW = Math.max(320, Math.round((rect && rect.width) || window.innerWidth || 1280));
+    const viewH = Math.max(240, Math.round((rect && rect.height) || window.innerHeight || 720));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
-    canvas.style.width = `${viewW}px`;
-    canvas.style.height = `${viewH}px`;
 
     const prevW = grid.viewW;
     const prevH = grid.viewH;
+    const scaleX = canvas.width / viewW;
+    const scaleY = canvas.height / viewH;
 
     grid.viewW = viewW;
     grid.viewH = viewH;
     grid.dpr = dpr;
-    grid.cellW = CELL_W;
-    grid.cellH = CELL_H;
-    grid.cols = Math.ceil(viewW / CELL_W);
-    grid.rows = Math.ceil(viewH / CELL_H);
+    grid.scaleX = scaleX;
+    grid.scaleY = scaleY;
     grid.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
+
+    buildGlyphAtlas();
+
+    if (grid.atlasReady) {
+      grid.cellW = grid.sprW / scaleX;
+      grid.cellH = grid.sprH / scaleY;
+      grid.cols = Math.ceil(canvas.width / grid.sprW);
+      grid.rows = Math.ceil(canvas.height / grid.sprH);
+    } else {
+      grid.cellW = CELL_W;
+      grid.cellH = CELL_H;
+      grid.cols = Math.ceil(viewW / CELL_W);
+      grid.rows = Math.ceil(viewH / CELL_H);
+    }
+
+    grid.offsetXDev = 0;
+    grid.offsetYDev = 0;
+    grid.offsetX = 0;
+    grid.offsetY = 0;
+    grid.aspect = grid.cellH / grid.cellW;
 
     const total = grid.cols * grid.rows;
     grid.glyphIdx = new Uint8Array(total);
@@ -1480,7 +1546,6 @@
     grid.stoneColor = new Uint8Array(total);
     grid.bucketNext = new Int32Array(total);
 
-    buildGlyphAtlas();
     buildStoneFloor();
     initLilyPads();
 
@@ -1627,13 +1692,22 @@
     window.location.assign(url);
   }
 
+  function isLegacyRedditShortcut(item) {
+    return (
+      item.name.trim().toLowerCase() === 'reddit' ||
+      /^https?:\/\/(www\.)?reddit\.com\/?$/i.test(item.url.trim())
+    );
+  }
+
   function loadShortcuts() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEYS.shortcuts);
-      if (!raw) return DEFAULT_SHORTCUTS.slice();
+      if (!raw) return DEFAULT_SHORTCUTS.map((item) => ({ name: item.name, url: item.url }));
       const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return DEFAULT_SHORTCUTS.slice();
-      return parsed
+      if (!Array.isArray(parsed)) {
+        return DEFAULT_SHORTCUTS.map((item) => ({ name: item.name, url: item.url }));
+      }
+      const list = parsed
         .filter(
           (item) =>
             item &&
@@ -1641,9 +1715,31 @@
             typeof item.url === 'string' &&
             /^https?:\/\//i.test(item.url)
         )
-        .slice(0, MAX_SHORTCUTS);
+        .slice(0, MAX_SHORTCUTS)
+        .map((item) => ({ name: item.name, url: item.url }));
+
+      const migrated = window.localStorage.getItem(STORAGE_KEYS.shortcutsMigrated) === '1';
+      if (!migrated) {
+        let hasGemini = list.some((item) => /gemini\.google\.com/i.test(item.url));
+        let changed = false;
+        for (let i = 0; i < list.length; i += 1) {
+          if (isLegacyRedditShortcut(list[i])) {
+            if (!hasGemini) {
+              list[i] = { name: 'gemini', url: 'https://gemini.google.com' };
+              hasGemini = true;
+              changed = true;
+            }
+          }
+        }
+        if (changed) {
+          window.localStorage.setItem(STORAGE_KEYS.shortcuts, JSON.stringify(list));
+        }
+        window.localStorage.setItem(STORAGE_KEYS.shortcutsMigrated, '1');
+      }
+
+      return list;
     } catch {
-      return DEFAULT_SHORTCUTS.slice();
+      return DEFAULT_SHORTCUTS.map((item) => ({ name: item.name, url: item.url }));
     }
   }
 
@@ -1832,11 +1928,9 @@
   function bindEvents() {
     canvas.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      const rect = canvas.getBoundingClientRect();
-      const x = ev.clientX - rect.left;
-      const y = ev.clientY - rect.top;
-      spawnRipple(x, y, 125, 2.3, true);
-      startleNearbyKoi(x, y);
+      const pt = pointerToPondPoint(ev.clientX, ev.clientY);
+      spawnRipple(pt.x, pt.y, 125, 2.3, true, pt.gx, pt.gy);
+      startleNearbyKoi(pt.x, pt.y);
     });
 
     if (clockEl) {

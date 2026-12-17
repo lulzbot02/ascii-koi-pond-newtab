@@ -10,6 +10,8 @@
   --accent-coral: #e86246;
   --accent-coral-soft: rgba(232, 98, 70, 0.28);
   --accent-sage: #75919c;
+  --hud-vignette-core: rgba(4, 6, 5, 0.72);
+  --hud-vignette-mid: rgba(4, 6, 5, 0.36);
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", "Liberation Mono", "Courier New", monospace;
 }
 
@@ -56,6 +58,24 @@ body {
   pointer-events: none;
   opacity: 1;
   transition: opacity 220ms ease, transform 220ms ease, visibility 220ms ease;
+}
+
+.hud-center::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(92vw, 44rem);
+  height: min(62vh, 24rem);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    var(--hud-vignette-core) 0%,
+    var(--hud-vignette-mid) 44%,
+    transparent 74%
+  );
+  pointer-events: none;
+  z-index: -1;
 }
 
 .hud-center.is-hidden {
@@ -185,7 +205,7 @@ body {
   justify-content: center;
   gap: 0.42rem;
   max-width: 100%;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 .shortcut-list {
@@ -194,6 +214,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.42rem;
+  pointer-events: none;
 }
 
 .shortcut-item {
@@ -205,6 +226,7 @@ body {
   border: 1px solid var(--hud-border);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 
@@ -276,6 +298,7 @@ body {
   font-size: 0.74rem;
   line-height: 1.2;
   cursor: pointer;
+  pointer-events: auto;
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
 }
 
@@ -383,11 +406,12 @@ body {
   color: var(--fg-muted);
   font-size: 0.71rem;
   letter-spacing: 0.03em;
+  pointer-events: none;
   opacity: 0.45;
   transition: opacity 200ms ease, border-color 200ms ease;
 }
 
-.status-bar:hover,
+.status-bar:has(.status-toggle:hover),
 .status-bar:focus-within {
   opacity: 0.9;
   border-color: var(--hud-border-focus);
@@ -397,7 +421,7 @@ body {
   opacity: 0.24;
 }
 
-.status-bar.is-hud-hidden:hover,
+.status-bar.is-hud-hidden:has(.status-toggle:hover),
 .status-bar.is-hud-hidden:focus-within {
   opacity: 0.88;
 }
@@ -417,6 +441,7 @@ body {
   font-size: inherit;
   letter-spacing: inherit;
   cursor: pointer;
+  pointer-events: auto;
   transition: color 150ms ease;
 }
 
