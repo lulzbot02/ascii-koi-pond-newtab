@@ -4,7 +4,7 @@
   const TARGET_FPS = 20;
   const FRAME_MS = 1000 / TARGET_FPS;
   const INTRO_DURATION = 2.6;
-  const SPINE_COUNT = 32;
+  const SPINE_COUNT = 26;
   const MAX_SHORTCUTS = 10;
   const CELL_W = 6;
   const CELL_H = 10;
@@ -428,9 +428,35 @@
     }
   }
 
-  // --- Layer 3: Graceful Tapered Koi with Feathered Fins (4-7 fish) ---
+  // --- Layer 3: Graceful Tapered Koi with Kinematic Spine & Feathered Fins (4-7 fish) ---
 
   const VARIETIES = ['kohaku', 'sanke', 'yamabuki', 'kohaku', 'sanke', 'showa', 'yamabuki'];
+
+  function maxJointBend(i) {
+    const frac = i / (SPINE_COUNT - 1);
+    if (frac <= 0.32) {
+      return 0.045 + 0.015 * (frac / 0.32);
+    }
+    const t = (frac - 0.32) / 0.68;
+    return 0.06 + 0.125 * (0.45 * t + 0.55 * t * t);
+  }
+
+  function resetKoiSpine(k) {
+    const backX = -Math.cos(k.heading);
+    const backY = -Math.sin(k.heading);
+    const fwdX = -backX;
+    const fwdY = -backY;
+    for (let i = 0; i < SPINE_COUNT; i += 1) {
+      const px = k.x + backX * i * k.segLen;
+      const py = k.y + backY * i * k.segLen;
+      k.chain[i].x = px;
+      k.chain[i].y = py;
+      k.spine[i].x = px;
+      k.spine[i].y = py;
+      k.spine[i].tx = fwdX;
+      k.spine[i].ty = fwdY;
+    }
+  }
 
   function createKoi(index, total) {
     const { viewW, viewH } = grid;
@@ -446,41 +472,56 @@
     const bodyLen = 142 * scale;
     const segLen = bodyLen / (SPINE_COUNT - 1);
     const maxHalfWidth = 19.5 * scale;
-    const baseSpeed = 46 + hash2D(index, 13) * 14;
 
-    const history = [];
-    const stepBack = 3.0;
-    const histCount = Math.ceil((bodyLen * 1.3) / stepBack) + 6;
-    for (let i = 0; i < histCount; i += 1) {
-      history.push({
-        x: x - Math.cos(heading) * i * stepBack,
-        y: y - Math.sin(heading) * i * stepBack,
-      });
-    }
+    // Distinct per-fish kick-and-glide cadence and speed profile
+    const minDriftSpeed = 20 + hash2D(index, 13) * 8;
+    const cruisePeak = 56 + hash2D(index, 16) * 14;
+    const startInKick = hash2D(index, 17) > 0.5;
+    const phaseDuration = startInKick
+      ? 0.75 + hash2D(index, 18) * 0.5
+      : 1.55 + hash2D(index, 19) * 1.55;
+    const phaseTimer = hash2D(index, 20) * phaseDuration;
 
+    const chain = new Array(SPINE_COUNT);
     const spine = new Array(SPINE_COUNT);
     for (let i = 0; i < SPINE_COUNT; i += 1) {
+      chain[i] = { x: 0, y: 0 };
       spine[i] = { x: 0, y: 0, tx: 1, ty: 0 };
     }
 
-    return {
+    const koi = {
       id: index,
       variety,
       x,
       y,
       heading,
-      speed: baseSpeed,
-      baseSpeed,
+      angularVel: 0,
+      speed: lerp(minDriftSpeed, cruisePeak, startInKick ? 0.65 : 0.3),
+      minDriftSpeed,
+      cruisePeak,
+      dragLinear: 0.42 + hash2D(index, 21) * 0.08,
+      dragQuad: 0.0048 + hash2D(index, 22) * 0.001,
+      baseThrust: 44 + hash2D(index, 23) * 10,
+      phaseMode: startInKick ? 'kick' : 'glide',
+      phaseTimer,
+      phaseDuration,
+      effort: startInKick ? 0.65 : 0.05,
+      tailAmplitude: startInKick ? 0.085 : 0.03,
       swimPhase: hash2D(index, 14) * Math.PI * 2,
       wanderSeed: hash2D(index, 15) * 100,
-      startleBoost: 0,
+      startleBurst: 0,
+      startleTimer: 0,
+      startleTargetHeading: heading,
       scale,
       bodyLen,
       segLen,
       maxHalfWidth,
-      history,
+      chain,
       spine,
     };
+
+    resetKoiSpine(koi);
+    return koi;
   }
 
   function initKoiFlock() {
@@ -490,48 +531,159 @@
     for (let i = 0; i < count; i += 1) {
       state.koi.push(createKoi(i, count));
     }
-    for (let i = 0; i < state.koi.length; i += 1) {
-      computeKoiSpine(state.koi[i]);
+  }
+
+  function solveKoiSpine(k, dt) {
+    const chain = k.chain;
+    const spine = k.spine;
+    const segLen = k.segLen;
+    const glideFactor = clamp(1 - (k.effort + k.startleBurst * 0.7), 0, 1);
+    const relaxFactor = Math.exp(-0.55 * glideFactor * dt);
+
+    // 1. Solve distance-constrained backbone chain with progressive joint limits
+    chain[0].x = k.x;
+    chain[0].y = k.y;
+    let prevBackAngle = wrapAngle(k.heading + Math.PI);
+    const chainBends = new Float32Array(SPINE_COUNT);
+
+    for (let i = 1; i < SPINE_COUNT; i += 1) {
+      const dx = chain[i].x - chain[i - 1].x;
+      const dy = chain[i].y - chain[i - 1].y;
+      const rawAngle = dx * dx + dy * dy > 1e-8 ? Math.atan2(dy, dx) : prevBackAngle;
+      let bend = wrapAngle(rawAngle - prevBackAngle) * relaxFactor;
+      const backboneLimit = maxJointBend(i) * 0.78;
+      bend = clamp(bend, -backboneLimit, backboneLimit);
+      chainBends[i] = bend;
+
+      const clampedAngle = wrapAngle(prevBackAngle + bend);
+      chain[i].x = chain[i - 1].x + Math.cos(clampedAngle) * segLen;
+      chain[i].y = chain[i - 1].y + Math.sin(clampedAngle) * segLen;
+      prevBackAngle = clampedAngle;
+    }
+
+    // 2. Layer posterior-only sinusoidal undulation in joint-angle space
+    //    so exact segment spacing and progressive anti-fold limits always hold
+    spine[0].x = k.x;
+    spine[0].y = k.y;
+    let prevRenderAngle = wrapAngle(k.heading + Math.PI);
+
+    for (let i = 1; i < SPINE_COUNT; i += 1) {
+      const frac = i / (SPINE_COUNT - 1);
+      const rearWeight = Math.pow(Math.max(0, (frac - 0.3) / 0.7), 2);
+      const waveBend = rearWeight * k.tailAmplitude * Math.sin(k.swimPhase - frac * 5.2);
+      const limit = maxJointBend(i);
+      const totalBend = clamp(chainBends[i] + waveBend, -limit, limit);
+      const segAngle = wrapAngle(prevRenderAngle + totalBend);
+
+      spine[i].x = spine[i - 1].x + Math.cos(segAngle) * segLen;
+      spine[i].y = spine[i - 1].y + Math.sin(segAngle) * segLen;
+      prevRenderAngle = segAngle;
+    }
+
+    // 3. Smooth forward tangents for shading, eyes, and fin roots
+    for (let i = 0; i < SPINE_COUNT; i += 1) {
+      const a = spine[Math.max(0, i - 1)];
+      const b = spine[Math.min(SPINE_COUNT - 1, i + 1)];
+      let tx = a.x - b.x;
+      let ty = a.y - b.y;
+      const len = Math.hypot(tx, ty) || 1;
+      spine[i].tx = tx / len;
+      spine[i].ty = ty / len;
     }
   }
 
   function updateKoi(dt) {
     const { viewW, viewH } = grid;
     const koiList = state.koi;
-    const marginX = clamp(viewW * 0.11, 75, 135);
-    const marginY = clamp(viewH * 0.12, 65, 120);
+    const marginX = clamp(viewW * 0.11, 80, 150);
+    const marginY = clamp(viewH * 0.12, 70, 130);
 
     for (let i = 0; i < koiList.length; i += 1) {
       const k = koiList[i];
-      k.startleBoost = Math.max(0, k.startleBoost - dt * 0.85);
-      const speedTarget = k.baseSpeed * (1 + k.startleBoost * 1.35);
-      k.speed = lerp(k.speed, speedTarget, Math.min(1, dt * 4));
 
-      const wander =
-        Math.sin(state.time * 0.42 + k.wanderSeed) * 0.42 +
-        Math.sin(state.time * 0.17 + k.wanderSeed * 2.1) * 0.28;
-      let turnRate = wander;
-
-      let steerX = 0;
-      let steerY = 0;
-      if (k.x < marginX) steerX += (marginX - k.x) / marginX;
-      else if (k.x > viewW - marginX) steerX -= (k.x - (viewW - marginX)) / marginX;
-      if (k.y < marginY) steerY += (marginY - k.y) / marginY;
-      else if (k.y > viewH - marginY) steerY -= (k.y - (viewH - marginY)) / marginY;
-
-      if (steerX !== 0 || steerY !== 0) {
-        const edgeAngle = Math.atan2(steerY, steerX);
-        const edgeDiff = wrapAngle(edgeAngle - k.heading);
-        turnRate += edgeDiff * 1.85;
+      // --- Organic Kick-and-Glide Rhythm ---
+      k.phaseTimer += dt;
+      if (k.phaseTimer >= k.phaseDuration) {
+        k.phaseTimer = 0;
+        if (k.phaseMode === 'kick') {
+          k.phaseMode = 'glide';
+          k.phaseDuration = 1.5 + Math.random() * 1.7;
+        } else {
+          k.phaseMode = 'kick';
+          k.phaseDuration = 0.7 + Math.random() * 0.6;
+        }
       }
 
+      const phaseFrac = clamp(k.phaseTimer / Math.max(0.1, k.phaseDuration), 0, 1);
+      const targetEffort =
+        k.phaseMode === 'kick' ? 0.55 + 0.45 * Math.sin(phaseFrac * Math.PI) : 0;
+      k.effort = lerp(k.effort, targetEffort, Math.min(1, dt * 4.5));
+
+      // Decay click-startle impulse smoothly
+      k.startleBurst = Math.max(0, k.startleBurst - dt * 1.15);
+      k.startleTimer = Math.max(0, k.startleTimer - dt);
+
+      // Hydrodynamic thrust + quadratic/linear water drag
+      const thrust = k.baseThrust * k.effort + 96 * k.startleBurst;
+      const drag = k.dragLinear * k.speed + k.dragQuad * k.speed * k.speed;
+      k.speed = clamp(k.speed + (thrust - drag) * dt, k.minDriftSpeed, k.cruisePeak * 1.85);
+
+      // Tail beat cadence and amplitude coupled to effort & startle
+      const activity = clamp(k.effort + k.startleBurst * 0.85, 0, 1.35);
+      const beatFreq = lerp(1.6, 7.2, Math.min(1, activity));
+      k.swimPhase += beatFreq * dt;
+      const targetTailAmp = lerp(0.022, 0.115, Math.min(1.15, activity));
+      k.tailAmplitude = lerp(k.tailAmplitude, targetTailAmp, Math.min(1, dt * 4.0));
+
+      // --- Smooth Wide-Arc Heading Steering (Isotropic Space) ---
+      const cosH = Math.cos(k.heading);
+      const sinH = Math.sin(k.heading);
+
+      // Lazy autonomous wandering bias
+      const wanderOff =
+        Math.sin(state.time * 0.27 + k.wanderSeed) * 0.42 +
+        Math.sin(state.time * 0.11 + k.wanderSeed * 1.9) * 0.28;
+      const wanderAng = k.heading + wanderOff;
+      let desX = cosH * 1.15 + Math.cos(wanderAng) * 0.32;
+      let desY = sinH * 1.15 + Math.sin(wanderAng) * 0.32;
+
+      // Predictive soft boundary avoidance using look-ahead nose projection
+      const lookDist = clamp(k.bodyLen * 0.95 + k.speed * 1.25, 115, 220);
+      const lx = k.x + cosH * lookDist;
+      const ly = k.y + sinH * lookDist;
+
+      let boundX = 0;
+      let boundY = 0;
+      if (lx < marginX) boundX += Math.pow((marginX - lx) / marginX, 1.4);
+      else if (lx > viewW - marginX) boundX -= Math.pow((lx - (viewW - marginX)) / marginX, 1.4);
+      if (ly < marginY) boundY += Math.pow((marginY - ly) / marginY, 1.4);
+      else if (ly > viewH - marginY) boundY -= Math.pow((ly - (viewH - marginY)) / marginY, 1.4);
+
+      // Gentle close-edge safeguard so fish curve along banks rather than stalling in corners
+      if (k.x < marginX * 0.75) boundX += ((marginX * 0.75 - k.x) / (marginX * 0.75)) * 1.3;
+      else if (k.x > viewW - marginX * 0.75) boundX -= ((k.x - (viewW - marginX * 0.75)) / (marginX * 0.75)) * 1.3;
+      if (k.y < marginY * 0.75) boundY += ((marginY * 0.75 - k.y) / (marginY * 0.75)) * 1.3;
+      else if (k.y > viewH - marginY * 0.75) boundY -= ((k.y - (viewH - marginY * 0.75)) / (marginY * 0.75)) * 1.3;
+
+      if (boundX !== 0 || boundY !== 0) {
+        const bMag = Math.hypot(boundX, boundY);
+        const bStrength = clamp(bMag * 1.45, 0, 2.4);
+        // Blend slightly toward open pond center when pinned near a corner
+        const toCx = viewW * 0.5 - k.x;
+        const toCy = viewH * 0.5 - k.y;
+        const toCLen = Math.hypot(toCx, toCy) || 1;
+        desX += (boundX / bMag * 0.8 + (toCx / toCLen) * 0.2) * bStrength;
+        desY += (boundY / bMag * 0.8 + (toCy / toCLen) * 0.2) * bStrength;
+      }
+
+      // Gentle Boids separation + alignment (smooth steering bias only)
       let sepX = 0;
       let sepY = 0;
       let alignX = 0;
       let alignY = 0;
       let alignCount = 0;
-      const sepRadius = 140;
-      const alignRadius = 230;
+      const sepRadius = 155;
+      const alignRadius = 240;
 
       for (let j = 0; j < koiList.length; j += 1) {
         if (i === j) continue;
@@ -541,11 +693,11 @@
         const dist = Math.hypot(dx, dy) || 0.001;
 
         if (dist < sepRadius) {
-          const weight = (sepRadius - dist) / sepRadius;
-          sepX += (dx / dist) * weight * weight;
-          sepY += (dy / dist) * weight * weight;
+          const w = (sepRadius - dist) / sepRadius;
+          sepX += (dx / dist) * w * w;
+          sepY += (dy / dist) * w * w;
         }
-        if (dist > 60 && dist < alignRadius) {
+        if (dist > 65 && dist < alignRadius) {
           alignX += Math.cos(other.heading);
           alignY += Math.sin(other.heading);
           alignCount += 1;
@@ -553,112 +705,40 @@
       }
 
       if (sepX !== 0 || sepY !== 0) {
-        const sepAngle = Math.atan2(sepY, sepX);
-        const sepDiff = wrapAngle(sepAngle - k.heading);
-        turnRate += sepDiff * 2.35;
+        desX += sepX * 1.9;
+        desY += sepY * 1.9;
       }
-
       if (alignCount > 0) {
-        const alignAngle = Math.atan2(alignY / alignCount, alignX / alignCount);
-        const alignDiff = wrapAngle(alignAngle - k.heading);
-        turnRate += alignDiff * 0.34;
+        desX += (alignX / alignCount) * 0.28;
+        desY += (alignY / alignCount) * 0.28;
       }
 
-      k.heading = wrapAngle(k.heading + clamp(turnRate, -2.2, 2.2) * dt);
+      // Smooth turn-away steering during click startle
+      if (k.startleTimer > 0) {
+        const sWeight = clamp(k.startleTimer, 0, 1) * 1.75;
+        desX += Math.cos(k.startleTargetHeading) * sWeight;
+        desY += Math.sin(k.startleTargetHeading) * sWeight;
+      }
+
+      const desiredHeading = Math.atan2(desY, desX);
+      const angleErr = wrapAngle(desiredHeading - k.heading);
+
+      const isStartled = k.startleTimer > 0;
+      const maxTurnRate = isStartled ? 1.55 : 0.82;
+      const maxAngAccel = isStartled ? 4.2 : 2.1;
+      const targetAngVel = clamp(angleErr * 1.65, -maxTurnRate, maxTurnRate);
+      const angAccel = clamp((targetAngVel - k.angularVel) * 5.0, -maxAngAccel, maxAngAccel);
+
+      k.angularVel = clamp(k.angularVel + angAccel * dt, -maxTurnRate, maxTurnRate);
+      k.heading = wrapAngle(k.heading + k.angularVel * dt);
+
       k.x += Math.cos(k.heading) * k.speed * dt;
       k.y += Math.sin(k.heading) * k.speed * dt;
 
       k.x = clamp(k.x, 18, Math.max(24, viewW - 18));
       k.y = clamp(k.y, 18, Math.max(24, viewH - 18));
 
-      k.swimPhase += (2.5 + (k.speed / 45) * 2.4) * dt;
-
-      const headHist = k.history[0];
-      if (Math.hypot(k.x - headHist.x, k.y - headHist.y) >= 2.4) {
-        k.history.unshift({ x: k.x, y: k.y });
-        const maxHist = Math.ceil((k.bodyLen * 1.45) / 2.4) + 12;
-        if (k.history.length > maxHist) {
-          k.history.length = maxHist;
-        }
-      } else {
-        headHist.x = k.x;
-        headHist.y = k.y;
-      }
-
-      computeKoiSpine(k);
-    }
-  }
-
-  function computeKoiSpine(k) {
-    const hist = k.history;
-    const spine = k.spine;
-    const segLen = k.segLen;
-
-    spine[0].x = k.x;
-    spine[0].y = k.y;
-
-    let hIdx = 0;
-    let prevX = k.x;
-    let prevY = k.y;
-    let distCarried = 0;
-
-    for (let i = 1; i < SPINE_COUNT; i += 1) {
-      let needed = segLen;
-      while (hIdx + 1 < hist.length) {
-        const nextPt = hist[hIdx + 1];
-        const segDx = nextPt.x - prevX;
-        const segDy = nextPt.y - prevY;
-        const d = Math.hypot(segDx, segDy);
-        if (d >= needed - distCarried && d > 1e-6) {
-          const frac = (needed - distCarried) / d;
-          prevX += segDx * frac;
-          prevY += segDy * frac;
-          distCarried = 0;
-          break;
-        }
-        distCarried += d;
-        hIdx += 1;
-        prevX = nextPt.x;
-        prevY = nextPt.y;
-      }
-      spine[i].x = prevX;
-      spine[i].y = prevY;
-    }
-
-    const tailAmp = 14.0 * k.scale * (1 + k.startleBoost * 0.45);
-    const flexX = new Float32Array(SPINE_COUNT);
-    const flexY = new Float32Array(SPINE_COUNT);
-
-    for (let i = 0; i < SPINE_COUNT; i += 1) {
-      const a = spine[Math.max(0, i - 1)];
-      const b = spine[Math.min(SPINE_COUNT - 1, i + 1)];
-      let tx = a.x - b.x;
-      let ty = a.y - b.y;
-      const len = Math.hypot(tx, ty) || 1;
-      tx /= len;
-      ty /= len;
-      const nx = -ty;
-      const ny = tx;
-
-      const u = i / (SPINE_COUNT - 1);
-      const wave = u * u * tailAmp * Math.sin(k.swimPhase - i * 0.24);
-      flexX[i] = spine[i].x + nx * wave;
-      flexY[i] = spine[i].y + ny * wave;
-    }
-
-    for (let i = 0; i < SPINE_COUNT; i += 1) {
-      spine[i].x = flexX[i];
-      spine[i].y = flexY[i];
-    }
-
-    for (let i = 0; i < SPINE_COUNT; i += 1) {
-      const a = spine[Math.max(0, i - 1)];
-      const b = spine[Math.min(SPINE_COUNT - 1, i + 1)];
-      let tx = a.x - b.x;
-      let ty = a.y - b.y;
-      const len = Math.hypot(tx, ty) || 1;
-      spine[i].tx = tx / len;
-      spine[i].ty = ty / len;
+      solveKoiSpine(k, dt);
     }
   }
 
@@ -856,36 +936,63 @@
     const finMid = k.variety === 'yamabuki' ? C.FIN_GOLD_1 : C.FIN_PEARL_1;
     const finOuter = k.variety === 'yamabuki' ? C.FIN_GOLD_0 : C.FIN_PEARL_0;
 
-    // Paired wide feathered pectoral fans at shoulder (segment 6)
-    const pAnchor = k.spine[6];
+    const activity = clamp(k.effort + k.startleBurst * 0.8, 0, 1);
+    const glideFactor = 1 - activity;
+    const turnNorm = clamp(Math.abs(k.angularVel) / 0.82, 0, 1);
+
+    // Paired feathered pectoral fans at shoulder (segment 5):
+    // flare wider during glides & turning arcs, tuck slightly closer during bursts
+    const pIdx = 5;
+    const pAnchor = k.spine[pIdx];
     const pHeading = Math.atan2(pAnchor.ty, pAnchor.tx);
-    const pSweep = Math.sin(k.swimPhase - 0.75) * 0.22;
-    const pRootOff = koiHalfWidthAt(6 / (SPINE_COUNT - 1), k.maxHalfWidth) * 0.45;
-    const pLen = 30 * k.scale;
+    const sweepAmp = lerp(0.18, 0.08, glideFactor);
+    const pSweep = Math.sin(k.swimPhase - 0.85) * sweepAmp;
+    const pRootOff = koiHalfWidthAt(pIdx / (SPINE_COUNT - 1), k.maxHalfWidth) * 0.45;
+    const pLen = (27 + 5 * glideFactor + 2.5 * turnNorm) * k.scale;
+    const pHalfSpread = 0.44 + 0.09 * glideFactor + 0.04 * turnNorm;
 
     for (let side = -1; side <= 1; side += 2) {
-      const fanAngle = pHeading + side * (Math.PI * 0.62 + pSweep * side);
+      const insideTurn = side * k.angularVel > 0 ? turnNorm : 0;
+      const flareAngle =
+        Math.PI * (0.49 + 0.13 * glideFactor + 0.08 * turnNorm + 0.06 * insideTurn);
+      const fanAngle = pHeading + side * (flareAngle + pSweep * side);
       const rootX = pAnchor.x + Math.cos(pHeading + side * Math.PI * 0.5) * pRootOff;
       const rootY = pAnchor.y + Math.sin(pHeading + side * Math.PI * 0.5) * pRootOff;
-      paintFeatheredFan(rootX, rootY, fanAngle, 0.48, 2, pLen, finBright, finMid, finOuter, -side * 0.16);
+      paintFeatheredFan(
+        rootX,
+        rootY,
+        fanAngle,
+        pHalfSpread,
+        2,
+        pLen,
+        finBright,
+        finMid,
+        finOuter,
+        -side * (0.14 + 0.06 * activity)
+      );
     }
 
-    // Subtle feathered pelvic fins at segment 15
-    const vAnchor = k.spine[15];
+    // Subtle feathered pelvic fins at mid-belly (segment 12)
+    const vIdx = 12;
+    const vAnchor = k.spine[vIdx];
     const vHeading = Math.atan2(vAnchor.ty, vAnchor.tx);
-    const vLen = 16 * k.scale;
+    const vLen = (15 + 2 * glideFactor) * k.scale;
     for (let side = -1; side <= 1; side += 2) {
-      const vAng = vHeading + side * (Math.PI * 0.72 + pSweep * 0.4 * side);
+      const vAng = vHeading + side * (Math.PI * (0.66 + 0.08 * glideFactor) + pSweep * 0.35 * side);
       paintFeatheredFan(vAnchor.x, vAnchor.y, vAng, 0.36, 2, vLen, finBright, finMid, finOuter, -side * 0.1);
     }
 
-    // Flowing forked caudal tail fin behind segment 31
+    // Flowing forked caudal tail fin behind last segment:
+    // spreads gracefully open during glides and sweeps in sync with beat during kicks
     const tailPt = k.spine[SPINE_COUNT - 1];
     const tailBackAngle = Math.atan2(-tailPt.ty, -tailPt.tx);
-    const beat = Math.abs(Math.cos(k.swimPhase - (SPINE_COUNT - 1) * 0.24));
-    const tailWave = Math.sin(k.swimPhase - (SPINE_COUNT - 1) * 0.24) * 0.18;
-    const lobeSpread = 0.28 + 0.22 * beat;
-    const lobeLen = 37 * k.scale;
+    const beatCos = Math.abs(Math.cos(k.swimPhase - 5.2));
+    const beatSin = Math.sin(k.swimPhase - 5.2);
+    const kickSpread = 0.25 + 0.21 * beatCos;
+    const glideSpread = 0.36 + 0.08 * glideFactor;
+    const lobeSpread = lerp(kickSpread, glideSpread, glideFactor * 0.78);
+    const tailWave = beatSin * (0.05 + 0.22 * activity);
+    const lobeLen = (36 + 3 * glideFactor) * k.scale;
 
     for (let side = -1; side <= 1; side += 2) {
       const lobeAngle = tailBackAngle + side * lobeSpread;
@@ -893,13 +1000,13 @@
         tailPt.x,
         tailPt.y,
         lobeAngle,
-        0.25,
+        0.24 + 0.04 * glideFactor,
         2,
         lobeLen,
         finBright,
         finMid,
         finOuter,
-        tailWave + side * 0.1
+        tailWave + side * 0.09
       );
     }
   }
@@ -1085,10 +1192,13 @@
       const dist = Math.hypot(dx, dy);
       if (dist < startleRadius) {
         const strength = 1 - dist / startleRadius;
-        const awayAngle = Math.atan2(dy, dx);
-        const diff = wrapAngle(awayAngle - k.heading);
-        k.heading = wrapAngle(k.heading + diff * (0.45 + 0.35 * strength));
-        k.startleBoost = Math.min(1.15, k.startleBoost + 0.55 + 0.55 * strength);
+        // Set smooth turn-away target and kick burst without snapping heading or velocity
+        k.startleTargetHeading = dist > 1e-3 ? Math.atan2(dy, dx) : wrapAngle(k.heading + Math.PI * 0.5);
+        k.startleTimer = Math.max(k.startleTimer, 0.85 + 0.55 * strength);
+        k.startleBurst = Math.min(1.0, k.startleBurst + 0.55 + 0.45 * strength);
+        k.phaseMode = 'kick';
+        k.phaseTimer = 0;
+        k.phaseDuration = 0.8 + 0.35 * strength;
       }
     }
   }
@@ -1556,13 +1666,9 @@
       const sy = viewH / prevH;
       for (let i = 0; i < state.koi.length; i += 1) {
         const k = state.koi[i];
-        k.x = clamp(k.x * sx, 20, viewW - 20);
-        k.y = clamp(k.y * sy, 20, viewH - 20);
-        for (let h = 0; h < k.history.length; h += 1) {
-          k.history[h].x *= sx;
-          k.history[h].y *= sy;
-        }
-        computeKoiSpine(k);
+        k.x = clamp(k.x * sx, 24, Math.max(30, viewW - 24));
+        k.y = clamp(k.y * sy, 24, Math.max(30, viewH - 24));
+        resetKoiSpine(k);
       }
     }
   }
