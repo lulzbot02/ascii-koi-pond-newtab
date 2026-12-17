@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <link rel="icon" type="image/png" href="icons/icon48.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="newtab.js" defer></script>
+</head>
+<body>
+  <canvas id="pond-canvas" class="pond-canvas" aria-label="Procedural ASCII koi pond"></canvas>
+
+  <main class="hud-center" id="hud-center" aria-label="New tab HUD">
+    <time class="clock" id="clock" role="button" tabindex="0" title="Click to toggle 24h / 12h format">00:00</time>
+
+    <form class="search-form" id="search-form" role="search" autocomplete="off">
+      <label class="sr-only" for="search-input">Search or enter URL</label>
+      <span class="search-prompt" aria-hidden="true">&gt;</span>
+      <input
+        id="search-input"
+        class="search-input"
+        type="text"
+        name="q"
+        placeholder="search or enter url..."
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      >
+      <button
+        type="button"
+        class="voice-btn"
+        id="voice-btn"
+        aria-label="Voice search"
+        aria-pressed="false"
+        title="Voice search"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"></rect>
+          <path d="M5 10.5a7 7 0 0 0 14 0"></path>
+          <line x1="12" y1="17.5" x2="12" y2="21.5"></line>
+          <line x1="9" y1="21.5" x2="15" y2="21.5"></line>
+        </svg>
+      </button>
+    </form>
+
+    <nav class="shortcut-bar" id="shortcut-bar" aria-label="Shortcuts">
+      <div class="shortcut-list" id="shortcut-list"></div>
+      <button
+        type="button"
+        class="shortcut-add-btn"
+        id="shortcut-add-btn"
+        aria-expanded="false"
+        aria-controls="shortcut-modal"
+      >+ add</button>
+    </nav>
+
+    <form class="shortcut-modal" id="shortcut-modal" autocomplete="off" hidden>
+      <label class="sr-only" for="shortcut-name">Shortcut name</label>
+      <input
+        id="shortcut-name"
+        class="shortcut-input shortcut-input--name"
+        type="text"
+        name="name"
+        maxlength="16"
+        placeholder="name"
+        autocomplete="off"
+        spellcheck="false"
+      >
+      <label class="sr-only" for="shortcut-url">Shortcut URL</label>
+      <input
+        id="shortcut-url"
+        class="shortcut-input shortcut-input--url"
+        type="text"
+        name="url"
+        placeholder="url (e.g. github.com)"
+        autocomplete="off"
+        spellcheck="false"
+      >
+      <button type="submit" class="shortcut-save-btn">save</button>
+      <button type="button" class="shortcut-cancel-btn" id="shortcut-cancel" aria-label="Cancel">&times;</button>
+    </form>
+  </main>
+
+  <footer class="status-bar" id="status-bar" aria-label="Pond status">
+    <span class="status-file">koipond.js</span>
+    <span class="status-sep" aria-hidden="true">/</span>
+    <button type="button" class="status-toggle" id="hud-toggle" title="Toggle HUD (H)" aria-pressed="false">[H] hud</button>
+    <span class="status-sep" aria-hidden="true">/</span>
+    <span class="status-fps" id="fps-indicator">20 fps</span>
+  </footer>
+</body>
+</html>
