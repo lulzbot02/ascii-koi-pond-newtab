@@ -68,13 +68,13 @@
     '#789950', // 40: lily pad sage
     '#a6c46c', // 41: lily pad sunlit
     '#cbe08d', // 42: lily pad chartreuse highlight
-    '#b85c79', // 43: lotus rose outer
-    '#e896b0', // 44: lotus rose mid
-    '#ffd4e2', // 45: lotus rose inner
-    '#ffe8f0', // 46: lotus rose highlight
-    '#c4bda4', // 47: lotus cream outer
-    '#ede8d5', // 48: lotus cream mid
-    '#fffcf0', // 49: lotus cream inner
+    '#c95b7e', // 43: lotus rose outer
+    '#f09bb6', // 44: lotus rose mid
+    '#ffd9e6', // 45: lotus rose inner
+    '#fff0f6', // 46: lotus rose highlight
+    '#d6cfb8', // 47: lotus cream outer
+    '#f2ede0', // 48: lotus cream mid
+    '#ffffff', // 49: lotus cream inner
     '#ffe066', // 50: lotus golden stamen
     '#070c0c', // 51: deep basin stone darkest
     '#0b1214', // 52: deep basin stone mid
@@ -1518,24 +1518,24 @@
     const { viewW, viewH, cellW, cellH } = grid;
     const scale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.76, 1.26);
 
-    // Mature V-notched pads framing perimeter & corners (keeping center HUD open)
+    // Mature V-notched pads framing all 4 perimeter quadrants (keeping center HUD open)
     const matureAnchors = [
-      { nx: 0.11, ny: 0.19, r: 45, notch: 0.62, bud: null },
-      { nx: 0.87, ny: 0.20, r: 46, notch: 3.7, bud: null },
-      { nx: 0.14, ny: 0.80, r: 44, notch: -0.85, bud: null },
-      { nx: 0.84, ny: 0.79, r: 47, notch: 2.75, bud: null },
-      { nx: 0.18, ny: 0.27, r: 34, notch: 2.35, bud: null },
-      { nx: 0.09, ny: 0.30, r: 29, notch: 5.2, bud: 'rose' },
+      { nx: 0.12, ny: 0.20, r: 47, notch: 0.62, bud: null },
+      { nx: 0.87, ny: 0.20, r: 48, notch: 3.7, bud: null },
+      { nx: 0.14, ny: 0.80, r: 46, notch: -0.85, bud: null },
+      { nx: 0.84, ny: 0.78, r: 49, notch: 2.75, bud: null },
+      { nx: 0.19, ny: 0.29, r: 34, notch: 2.35, bud: null },
+      { nx: 0.09, ny: 0.32, r: 29, notch: 5.2, bud: 'rose' },
       { nx: 0.79, ny: 0.15, r: 33, notch: 5.05, bud: null },
-      { nx: 0.90, ny: 0.31, r: 31, notch: 1.9, bud: 'cream' },
-      { nx: 0.23, ny: 0.85, r: 32, notch: 1.4, bud: null },
+      { nx: 0.90, ny: 0.32, r: 31, notch: 1.9, bud: 'cream' },
+      { nx: 0.24, ny: 0.85, r: 32, notch: 1.4, bud: null },
       { nx: 0.75, ny: 0.86, r: 33, notch: 4.3, bud: 'rose' },
-      { nx: 0.91, ny: 0.71, r: 30, notch: 0.2, bud: null },
+      { nx: 0.91, ny: 0.70, r: 30, notch: 0.2, bud: null },
     ];
 
     // Satellite baby lily pads (r ~ 2.2-4.5 cells) clustered near outer pads
     const babyAnchors = [
-      { nx: 0.05, ny: 0.24, rCells: 3.2, notch: 1.1, hasNotch: true, bud: null },
+      { nx: 0.05, ny: 0.25, rCells: 3.2, notch: 1.1, hasNotch: true, bud: null },
       { nx: 0.23, ny: 0.16, rCells: 2.6, notch: 4.0, hasNotch: false, bud: null },
       { nx: 0.74, ny: 0.22, rCells: 3.4, notch: 2.8, hasNotch: true, bud: 'cream' },
       { nx: 0.94, ny: 0.24, rCells: 2.5, notch: 0.5, hasNotch: false, bud: null },
@@ -1549,13 +1549,21 @@
     const babyCount = viewW < 680 ? 4 : babyAnchors.length;
     state.pads = [];
 
+    const safeMarginX = Math.min(viewW * 0.18, Math.max(46, cellW * 7.5));
+    const safeMarginY = Math.min(viewH * 0.22, Math.max(46, cellH * 4.6));
+
     for (let i = 0; i < matureCount; i += 1) {
       const a = matureAnchors[i];
+      // Keep primary quadrant pads strictly inside viewport bounds so blooms never clip
+      const rawX = a.nx * viewW;
+      const rawY = a.ny * viewH;
+      const bx = i < 4 ? clamp(rawX, safeMarginX, viewW - safeMarginX) : rawX;
+      const by = i < 4 ? clamp(rawY, safeMarginY, viewH - safeMarginY) : rawY;
       state.pads.push({
-        baseX: a.nx * viewW,
-        baseY: a.ny * viewH,
-        x: a.nx * viewW,
-        y: a.ny * viewH,
+        baseX: bx,
+        baseY: by,
+        x: bx,
+        y: by,
         r: a.r * scale,
         baseNotch: a.notch,
         notchAngle: a.notch,
@@ -1587,47 +1595,56 @@
       });
     }
 
-    // Deterministically guarantee 3-4 well-spaced lotus blossoms on the largest
-    // in-bounds outer mature lily pads, mixing rose-pink and warm cream varieties
-    const marginX = Math.max(42, cellW * 7.0);
-    const marginY = Math.max(42, cellH * 4.2);
-    const candidates = state.pads
+    // Deterministically guarantee exactly 4 well-spaced lotus blossoms (one per
+    // viewport quadrant) safely inside bounds: 2 vivid rose-pink + 2 warm cream
+    const halfW = viewW * 0.5;
+    const halfH = viewH * 0.5;
+    const inBoundsMature = state.pads
       .filter(
         (p) =>
           !p.isBaby &&
-          p.baseX >= marginX &&
-          p.baseX <= viewW - marginX &&
-          p.baseY >= marginY &&
-          p.baseY <= viewH - marginY
+          p.baseX >= safeMarginX - 1 &&
+          p.baseX <= viewW - safeMarginX + 1 &&
+          p.baseY >= safeMarginY - 1 &&
+          p.baseY <= viewH - safeMarginY + 1
       )
       .sort((a, b) => b.r - a.r);
 
-    const targetBlossoms = viewW < 680 ? 3 : 4;
-    const minSep = Math.min(viewW, viewH) * 0.45;
+    const quadrants = [
+      (p) => p.baseX < halfW && p.baseY < halfH,
+      (p) => p.baseX >= halfW && p.baseY < halfH,
+      (p) => p.baseX < halfW && p.baseY >= halfH,
+      (p) => p.baseX >= halfW && p.baseY >= halfH,
+    ];
     const selected = [];
 
-    for (let pass = 0; pass < 2 && selected.length < targetBlossoms; pass += 1) {
-      const sepReq = pass === 0 ? minSep : minSep * 0.55;
-      for (let i = 0; i < candidates.length && selected.length < targetBlossoms; i += 1) {
-        const cand = candidates[i];
-        if (selected.includes(cand)) continue;
-        let tooClose = false;
-        for (let j = 0; j < selected.length; j += 1) {
-          if (Math.hypot(cand.baseX - selected[j].baseX, cand.baseY - selected[j].baseY) < sepReq) {
-            tooClose = true;
-            break;
-          }
-        }
-        if (!tooClose) selected.push(cand);
-      }
+    for (let q = 0; q < quadrants.length; q += 1) {
+      const match = inBoundsMature.find((p) => !selected.includes(p) && quadrants[q](p));
+      if (match) selected.push(match);
     }
 
-    const varieties = ['rose', 'cream', 'rose', 'cream'];
+    // Fallback if any extreme aspect ratio left a quadrant empty
+    const minSep = Math.min(viewW, viewH) * 0.36;
+    for (let i = 0; i < inBoundsMature.length && selected.length < 4; i += 1) {
+      const cand = inBoundsMature[i];
+      if (selected.includes(cand)) continue;
+      let tooClose = false;
+      for (let j = 0; j < selected.length; j += 1) {
+        if (Math.hypot(cand.baseX - selected[j].baseX, cand.baseY - selected[j].baseY) < minSep) {
+          tooClose = true;
+          break;
+        }
+      }
+      if (!tooClose) selected.push(cand);
+    }
+
+    // Diagonal balance: TL rose, TR cream, BL cream, BR rose (2 vivid rose-pink + 2 warm cream)
+    const varieties = ['rose', 'cream', 'cream', 'rose'];
+    const petalCounts = [10, 8, 10, 10];
     for (let i = 0; i < selected.length; i += 1) {
       const pad = selected[i];
-      const variety = varieties[i % varieties.length];
-      pad.lotus = variety;
-      pad.lotusPetals = variety === 'rose' ? 10 : 8;
+      pad.lotus = varieties[i % varieties.length];
+      pad.lotusPetals = petalCounts[i % petalCounts.length];
       pad.bud = null;
     }
   }
@@ -1959,8 +1976,8 @@
     const centerWX = (fxPx - offsetX) / cellW;
     const centerWY = (fyPx - offsetY) / cellW;
 
-    // Fuller isotropic bloom radius (~4.5-6.0 world units) projected via gy = wy / ASPECT
-    const bloomR = clamp((pad.r / cellW) * 0.74, 4.5, 6.0);
+    // Large unmistakable isotropic bloom radius (~5.0-6.5 world units) via gy = wy / ASPECT
+    const bloomR = clamp((pad.r / cellW) * 0.82, 5.0, 6.5);
     const totalPetals = pad.lotusPetals || 10;
     const outerCount = Math.ceil(totalPetals * 0.5);
     const innerCount = Math.floor(totalPetals * 0.5);
@@ -1986,12 +2003,12 @@
       outerSin[k] = Math.sin(a);
     }
 
-    const innerCenter = bloomR * 0.36;
-    const invInnerLen = 1 / (bloomR * 0.38);
-    const innerWid = bloomR * 0.31;
-    const outerCenter = bloomR * 0.54;
-    const invOuterLen = 1 / (bloomR * 0.46);
-    const outerWid = bloomR * 0.34;
+    const innerCenter = bloomR * 0.35;
+    const invInnerLen = 1 / (bloomR * 0.40);
+    const innerWid = bloomR * 0.33;
+    const outerCenter = bloomR * 0.52;
+    const invOuterLen = 1 / (bloomR * 0.48);
+    const outerWid = bloomR * 0.36;
     const bloomRSq = bloomR * bloomR;
     const invBloomR = 1 / bloomR;
 
