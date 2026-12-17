@@ -94,6 +94,7 @@
     '#3e545c', // 66: koi kick wake bright
     '#d48599', // 67: drifting rose petal
     '#e6e0cf', // 68: drifting cream petal
+    '#f5c842', // 69: lotus golden stamen outer
   ];
 
   const C = {
@@ -166,6 +167,7 @@
     WAKE_1: 66,
     PETAL_ROSE: 67,
     PETAL_CREAM: 68,
+    STAMEN_DEEP: 69,
   };
 
   // Terminal glyph ramp (extended with pondweed, bud, duckweed, and reed glyphs)
@@ -1513,22 +1515,22 @@
   // --- Layer 9: Surface Flora (Duckweed, Baby/Mature Lily Pads, Buds, Lotuses & Drifting Petals) ---
 
   function initLilyPads() {
-    const { viewW, viewH, cellW } = grid;
+    const { viewW, viewH, cellW, cellH } = grid;
     const scale = clamp(Math.sqrt((viewW * viewH) / (1280 * 720)), 0.76, 1.26);
 
     // Mature V-notched pads framing perimeter & corners (keeping center HUD open)
     const matureAnchors = [
-      { nx: 0.11, ny: 0.19, r: 44, notch: 0.62, lotus: 'rose', bud: null },
-      { nx: 0.18, ny: 0.27, r: 34, notch: 2.35, lotus: null, bud: null },
-      { nx: 0.09, ny: 0.30, r: 29, notch: 5.2, lotus: null, bud: 'rose' },
-      { nx: 0.87, ny: 0.20, r: 46, notch: 3.7, lotus: 'cream', bud: null },
-      { nx: 0.79, ny: 0.15, r: 33, notch: 5.05, lotus: null, bud: null },
-      { nx: 0.90, ny: 0.31, r: 31, notch: 1.9, lotus: null, bud: 'cream' },
-      { nx: 0.14, ny: 0.80, r: 45, notch: -0.85, lotus: 'cream', bud: null },
-      { nx: 0.23, ny: 0.85, r: 32, notch: 1.4, lotus: null, bud: null },
-      { nx: 0.84, ny: 0.79, r: 47, notch: 2.75, lotus: 'rose', bud: null },
-      { nx: 0.75, ny: 0.86, r: 33, notch: 4.3, lotus: null, bud: 'rose' },
-      { nx: 0.91, ny: 0.71, r: 30, notch: 0.2, lotus: null, bud: null },
+      { nx: 0.11, ny: 0.19, r: 45, notch: 0.62, bud: null },
+      { nx: 0.87, ny: 0.20, r: 46, notch: 3.7, bud: null },
+      { nx: 0.14, ny: 0.80, r: 44, notch: -0.85, bud: null },
+      { nx: 0.84, ny: 0.79, r: 47, notch: 2.75, bud: null },
+      { nx: 0.18, ny: 0.27, r: 34, notch: 2.35, bud: null },
+      { nx: 0.09, ny: 0.30, r: 29, notch: 5.2, bud: 'rose' },
+      { nx: 0.79, ny: 0.15, r: 33, notch: 5.05, bud: null },
+      { nx: 0.90, ny: 0.31, r: 31, notch: 1.9, bud: 'cream' },
+      { nx: 0.23, ny: 0.85, r: 32, notch: 1.4, bud: null },
+      { nx: 0.75, ny: 0.86, r: 33, notch: 4.3, bud: 'rose' },
+      { nx: 0.91, ny: 0.71, r: 30, notch: 0.2, bud: null },
     ];
 
     // Satellite baby lily pads (r ~ 2.2-4.5 cells) clustered near outer pads
@@ -1560,7 +1562,8 @@
         hasNotch: true,
         isBaby: false,
         phase: i * 1.45,
-        lotus: a.lotus,
+        lotus: null,
+        lotusPetals: 0,
         bud: a.bud,
       });
     }
@@ -1579,8 +1582,53 @@
         isBaby: true,
         phase: (i + 12) * 1.37,
         lotus: null,
+        lotusPetals: 0,
         bud: b.bud,
       });
+    }
+
+    // Deterministically guarantee 3-4 well-spaced lotus blossoms on the largest
+    // in-bounds outer mature lily pads, mixing rose-pink and warm cream varieties
+    const marginX = Math.max(42, cellW * 7.0);
+    const marginY = Math.max(42, cellH * 4.2);
+    const candidates = state.pads
+      .filter(
+        (p) =>
+          !p.isBaby &&
+          p.baseX >= marginX &&
+          p.baseX <= viewW - marginX &&
+          p.baseY >= marginY &&
+          p.baseY <= viewH - marginY
+      )
+      .sort((a, b) => b.r - a.r);
+
+    const targetBlossoms = viewW < 680 ? 3 : 4;
+    const minSep = Math.min(viewW, viewH) * 0.45;
+    const selected = [];
+
+    for (let pass = 0; pass < 2 && selected.length < targetBlossoms; pass += 1) {
+      const sepReq = pass === 0 ? minSep : minSep * 0.55;
+      for (let i = 0; i < candidates.length && selected.length < targetBlossoms; i += 1) {
+        const cand = candidates[i];
+        if (selected.includes(cand)) continue;
+        let tooClose = false;
+        for (let j = 0; j < selected.length; j += 1) {
+          if (Math.hypot(cand.baseX - selected[j].baseX, cand.baseY - selected[j].baseY) < sepReq) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) selected.push(cand);
+      }
+    }
+
+    const varieties = ['rose', 'cream', 'rose', 'cream'];
+    for (let i = 0; i < selected.length; i += 1) {
+      const pad = selected[i];
+      const variety = varieties[i % varieties.length];
+      pad.lotus = variety;
+      pad.lotusPetals = variety === 'rose' ? 10 : 8;
+      pad.bud = null;
     }
   }
 
@@ -1814,7 +1862,7 @@
     }
   }
 
-  function drawLilyPadsAndLotus() {
+  function drawLilyPads() {
     const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
     const padChars = [G['.'], G[':'], G['+'], G['*'], G['%'], G['#'], G['@']];
 
@@ -1886,70 +1934,161 @@
           }
         }
       }
+    }
+  }
 
-      if (p.lotus) {
-        drawLotusBlossom(p);
-      } else if (p.bud) {
-        drawLotusBud(p);
-      }
+  // Dedicated top-layer floral pass rendered strictly AFTER all pads & duckweed
+  function drawLotusBlossomsAndBuds() {
+    for (let i = 0; i < state.pads.length; i += 1) {
+      const p = state.pads[i];
+      if (p.bud && !p.lotus) drawLotusBud(p);
+    }
+    for (let i = 0; i < state.pads.length; i += 1) {
+      const p = state.pads[i];
+      if (p.lotus) drawLotusBlossom(p);
     }
   }
 
   function drawLotusBlossom(pad) {
     const { cols, rows, cellW, cellH, offsetX, offsetY, glyphIdx, colorIdx } = grid;
-    const fx = pad.x - Math.cos(pad.notchAngle) * (pad.r * 0.14);
-    const fy = pad.y - Math.sin(pad.notchAngle) * (pad.r * 0.14);
-    const flowerR = Math.max(27.5, pad.r * 0.68);
+    const aspect = cellH / cellW;
 
-    const minC = Math.max(0, Math.floor((fx - flowerR - cellW - offsetX) / cellW));
-    const maxC = Math.min(cols - 1, Math.ceil((fx + flowerR + cellW - offsetX) / cellW));
-    const minR = Math.max(0, Math.floor((fy - flowerR - cellH - offsetY) / cellH));
-    const maxR = Math.min(rows - 1, Math.ceil((fy + flowerR + cellH - offsetY) / cellH));
+    // Anchor blossom to host pad's gentle bobbing offset, slightly opposite the V-notch
+    const fxPx = pad.x - Math.cos(pad.notchAngle) * (pad.r * 0.16);
+    const fyPx = pad.y - Math.sin(pad.notchAngle) * (pad.r * 0.16);
+    const centerWX = (fxPx - offsetX) / cellW;
+    const centerWY = (fyPx - offsetY) / cellW;
+
+    // Fuller isotropic bloom radius (~4.5-6.0 world units) projected via gy = wy / ASPECT
+    const bloomR = clamp((pad.r / cellW) * 0.74, 4.5, 6.0);
+    const totalPetals = pad.lotusPetals || 10;
+    const outerCount = Math.ceil(totalPetals * 0.5);
+    const innerCount = Math.floor(totalPetals * 0.5);
+    const baseRot = pad.phase * 0.35 + pad.notchAngle * 0.25;
+    const innerRot = baseRot + Math.PI / outerCount;
+
+    // Precompute petal direction vectors once per blossom (zero per-cell trig or allocations)
+    const innerCos = new Array(innerCount);
+    const innerSin = new Array(innerCount);
+    const innerStep = (Math.PI * 2) / innerCount;
+    for (let k = 0; k < innerCount; k += 1) {
+      const a = innerRot + k * innerStep;
+      innerCos[k] = Math.cos(a);
+      innerSin[k] = Math.sin(a);
+    }
+
+    const outerCos = new Array(outerCount);
+    const outerSin = new Array(outerCount);
+    const outerStep = (Math.PI * 2) / outerCount;
+    for (let k = 0; k < outerCount; k += 1) {
+      const a = baseRot + k * outerStep;
+      outerCos[k] = Math.cos(a);
+      outerSin[k] = Math.sin(a);
+    }
+
+    const innerCenter = bloomR * 0.36;
+    const invInnerLen = 1 / (bloomR * 0.38);
+    const innerWid = bloomR * 0.31;
+    const outerCenter = bloomR * 0.54;
+    const invOuterLen = 1 / (bloomR * 0.46);
+    const outerWid = bloomR * 0.34;
+    const bloomRSq = bloomR * bloomR;
+    const invBloomR = 1 / bloomR;
+
+    const minC = Math.max(0, Math.floor(centerWX - bloomR - 1));
+    const maxC = Math.min(cols - 1, Math.ceil(centerWX + bloomR + 1));
+    const minR = Math.max(0, Math.floor((centerWY - bloomR) / aspect - 1));
+    const maxR = Math.min(rows - 1, Math.ceil((centerWY + bloomR) / aspect + 1));
 
     const isRose = pad.lotus === 'rose';
     const cOuter = isRose ? C.ROSE_0 : C.CREAM_0;
     const cMid = isRose ? C.ROSE_1 : C.CREAM_1;
     const cInner = isRose ? C.ROSE_2 : C.CREAM_2;
-    const cPeak = isRose ? C.ROSE_3 : C.CREAM_2;
 
+    // 1. Solidly fill overlapping inner + outer petal whorls using dense glyphs (@, #, *, +)
     for (let r = minR; r <= maxR; r += 1) {
-      const wy = offsetY + (r + 0.5) * cellH;
-      const dy = wy - fy;
+      const wy = (r + 0.5) * aspect;
+      const dy = wy - centerWY;
+      const dySq = dy * dy;
       const rowOffset = r * cols;
       for (let c = minC; c <= maxC; c += 1) {
-        const wx = offsetX + (c + 0.5) * cellW;
-        const dx = wx - fx;
-        const d = Math.hypot(dx, dy);
-        if (d > flowerR) continue;
+        const wx = c + 0.5;
+        const dx = wx - centerWX;
+        const dSq = dx * dx + dySq;
+        if (dSq > bloomRSq) continue;
 
-        const normD = d / flowerR;
+        const normD = Math.sqrt(dSq) * invBloomR;
         const idx = rowOffset + c;
 
-        // Crisp golden-yellow center
-        if (normD < 0.26) {
-          glyphIdx[idx] = normD < 0.15 ? G['@'] : G['*'];
-          colorIdx[idx] = C.STAMEN;
+        // Inner cupped petal whorl sits over outer petals
+        let bestQ = 2.0;
+        let bestU = 0;
+        for (let k = 0; k < innerCount; k += 1) {
+          const ca = innerCos[k];
+          const sa = innerSin[k];
+          const along = dx * ca + dy * sa;
+          if (along < 0) continue;
+          const across = -dx * sa + dy * ca;
+          const u = (along - innerCenter) * invInnerLen;
+          const v = across / (innerWid * (1 - 0.26 * (u > 0 ? u : 0)));
+          const q = u * u + v * v;
+          if (q < bestQ) {
+            bestQ = q;
+            bestU = u;
+          }
+        }
+
+        if (bestQ <= 1.0 || normD < 0.34) {
+          const isInnerCoreRing = normD < 0.48 || bestQ < 0.45;
+          glyphIdx[idx] = isInnerCoreRing ? G['@'] : bestQ <= 1.0 && bestU > 0.45 ? G['*'] : G['#'];
+          colorIdx[idx] = normD < 0.62 ? cInner : cMid;
           continue;
         }
 
-        const ang = Math.atan2(dy, dx) + pad.phase * 0.22;
-        const outerLobe = 0.64 + 0.36 * Math.abs(Math.cos(ang * 4.0));
-        const midLobe = 0.60 + 0.40 * Math.abs(Math.cos(ang * 4.0 + Math.PI / 4));
-        const innerLobe = 0.58 + 0.42 * Math.abs(Math.cos(ang * 3.0 + 0.4));
-        const bayer = (BAYER_4X4[(r & 3) * 4 + (c & 3)] + 0.5) / 16;
+        // Outer radiating petal whorl
+        bestQ = 2.0;
+        bestU = 0;
+        for (let k = 0; k < outerCount; k += 1) {
+          const ca = outerCos[k];
+          const sa = outerSin[k];
+          const along = dx * ca + dy * sa;
+          if (along < 0) continue;
+          const across = -dx * sa + dy * ca;
+          const u = (along - outerCenter) * invOuterLen;
+          const v = across / (outerWid * (1 - 0.26 * (u > 0 ? u : 0)));
+          const q = u * u + v * v;
+          if (q < bestQ) {
+            bestQ = q;
+            bestU = u;
+          }
+        }
 
-        if (normD <= innerLobe * 0.56) {
-          glyphIdx[idx] = bayer > 0.42 ? G['#'] : G['%'];
-          colorIdx[idx] = normD < 0.38 ? cPeak : cInner;
-        } else if (normD <= midLobe * 0.80) {
-          glyphIdx[idx] = normD < 0.54 ? G['#'] : normD < 0.68 ? G['%'] : G['*'];
-          colorIdx[idx] = normD < 0.60 ? cInner : cMid;
-        } else if (normD <= outerLobe) {
-          const tip = normD / Math.max(0.1, outerLobe);
-          glyphIdx[idx] = tip > 0.88 ? G['+'] : tip > 0.70 ? G['*'] : G['%'];
-          colorIdx[idx] = tip > 0.78 ? cOuter : cMid;
+        if (bestQ <= 1.0) {
+          const edgeTone = bestU > 0.42 || bestQ > 0.72;
+          glyphIdx[idx] = bestU > 0.68 ? G['+'] : edgeTone ? G['*'] : G['#'];
+          colorIdx[idx] = edgeTone ? cOuter : cMid;
         }
       }
+    }
+
+    // 2. Crisp 5-cell golden stamen core (@, *) in #ffe066 / #f5c842
+    const coreC = Math.round(centerWX - 0.5);
+    const coreR = Math.round(centerWY / aspect - 0.5);
+    const coreCells = [
+      { dc: 0, dr: 0, g: G['@'], c: C.STAMEN },
+      { dc: -1, dr: 0, g: G['*'], c: C.STAMEN },
+      { dc: 1, dr: 0, g: G['*'], c: C.STAMEN },
+      { dc: 0, dr: -1, g: G['*'], c: C.STAMEN_DEEP },
+      { dc: 0, dr: 1, g: G['*'], c: C.STAMEN_DEEP },
+    ];
+    for (let i = 0; i < coreCells.length; i += 1) {
+      const cell = coreCells[i];
+      const c = coreC + cell.dc;
+      const r = coreR + cell.dr;
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const idx = r * cols + c;
+      glyphIdx[idx] = cell.g;
+      colorIdx[idx] = cell.c;
     }
   }
 
@@ -2057,9 +2196,10 @@
     // 8. Concentric click & raindrop ripples
     drawRipples();
 
-    // 9. Surface flora: duckweed, baby/mature pads, buds, lotuses & drifting petals
+    // 9. Surface flora: duckweed, baby/mature pads, then dedicated top lotus pass & drifting petals
     drawDuckweed();
-    drawLilyPadsAndLotus();
+    drawLilyPads();
+    drawLotusBlossomsAndBuds();
     drawDriftingPetals();
 
     // 10. Subtle overhanging corner reed blades
